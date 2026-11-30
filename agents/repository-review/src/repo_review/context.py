@@ -289,6 +289,20 @@ class SourceIndex:
             "A truncated inventory cannot prove absence.",
         }
 
+    def direct_tests(self, subjects):
+        """Tests importing the subject, or having its exact conventional test name."""
+        subjects = set(subjects)
+        names = {"test_" + PurePosixPath(p).stem + ".py" for p in subjects}
+        return {
+            path
+            for path in self.files
+            if path.startswith(("tests/", "test/"))
+            and (
+                PurePosixPath(path).name in names
+                or any(target in subjects for target, _ in self.imports.get(path, []))
+            )
+        }
+
     def related(self, path, *, depth=0):
         """Bounded imports/callers, re-exported contracts, tests and literal file references."""
         related = []
@@ -397,10 +411,20 @@ class SourceIndex:
         related = []
         for path in dict.fromkeys(e["path"] for e in primary):
             related.extend(self.related(path))
-        for _, path, names, role in sorted(
-            related,
-            key=lambda x: (-(125 if category == "tests" and x[3] == "test" else x[0]), x[1]),
-        ):
+        direct = self.direct_tests(e["path"] for e in primary)
+
+        def relevance(row):
+            score, path, _, role = row
+            if category == "tests":
+                if path in direct:
+                    score = 180
+                elif role in ("import", "contract") and any(
+                    part in path.split("/") for part in ("contracts", "schemas", "models")
+                ):
+                    score = 160
+            return -score, path
+
+        for _, path, names, role in sorted(related, key=relevance):
             for unit in self.units(path, role=role, names=names):
                 add(unit)
         unique_gaps = list({(g["path"], g["role"]): g for g in gaps}.values())
@@ -422,6 +446,7 @@ class SourceIndex:
                 primary.extend(selected)
         excerpts, gaps = self.expand(primary, max_chars)
         return excerpts, {
+            "contract_revision": 3,
             "inventory": self.inventory({e["path"] for e in primary}),
             "context_gaps": gaps,
             "retrieval": "static imports, callers, contracts, tests and literal references; "

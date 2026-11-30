@@ -1,0 +1,12 @@
+{
+  "library": "httpx",
+  "source_url": "https://www.python-httpx.org/advanced/timeouts/",
+  "verified_at": "2026-11-30",
+  "scope": "Standard HTTPX timeout semantics; inspect actual client/transport configuration before applying.",
+  "facts": [
+    "HTTPX separates connect, read, write and pool timeouts. A scalar timeout supplies these phase limits; it is not a total elapsed-time deadline for the entire request.",
+    "The read timeout bounds waiting for the next response chunk, not the total duration of receiving the complete body. Chunks arriving within that interval can extend total response time beyond the timeout value.",
+    "A bounded retry count and clamped retry sleeps do not by themselves prove an absolute wall-clock deadline when the underlying HTTP timeout is per phase or per chunk. Examine any outer deadline and distinguish documented guarantees from observed production incidents."
+  ],
+  "provenance": "Original paraphrase of the linked official documentation. No live documentation fetch or inference call is needed during a review. This reference is context, not evidence that a target request was executed."
+}

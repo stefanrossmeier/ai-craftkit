@@ -200,6 +200,11 @@ def build_bundles(source, limits, history=None, preferred=None, index=None):
                 "index": bundle_index,
                 "excerpts": excerpts,
                 "subject_paths": sorted({e["path"] for e in primary}),
+                "test_subject_paths": sorted(
+                    index.direct_tests(e["path"] for e in primary) & {e["path"] for e in excerpts}
+                )
+                if category == "tests"
+                else [],
                 "inventory": index.inventory({e["path"] for e in primary}),
                 "context_gaps": gaps,
                 "quality_protocol": 2,

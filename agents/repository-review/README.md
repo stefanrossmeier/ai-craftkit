@@ -63,3 +63,9 @@ reachability, and expose assumptions. Unsupported premises or bounded absence
 claims are downgraded rather than ranked. The two reviews still use the configured
 free NVIDIA/OpenRouter roles; rendering an overview makes no model calls. Legacy
 consensus remains auditable and is not promoted into the new overview ranking.
+
+
+Version 0.3 adds directly related test anchors, relationship-based test/contract
+selection, scoped absence checks and explicit repair guidance. Discovery and
+verification can each use a configurable bounded reasoning budget on capable free
+models. See [the workflow](docs/WORKFLOW.md#evidence-contract-revision-3).

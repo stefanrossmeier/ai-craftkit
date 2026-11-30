@@ -166,6 +166,46 @@
               "additionalProperties": false
             },
             "maxItems": 4
+          },
+          "absence_scope": {
+            "enum": [
+              "not_applicable",
+              "local_source",
+              "repository",
+              "external_system"
+            ]
+          },
+          "absence_scope_locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "start_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "end_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "symbol": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "path",
+                "start_line",
+                "end_line",
+                "symbol"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 4
           }
         },
         "required": [

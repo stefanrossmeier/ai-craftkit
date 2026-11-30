@@ -99,8 +99,43 @@ A queued cancellation is exported by the worker without inference. Older unfinis
 runs with prepared pre-v2 jobs fail closed on protocol migration; preserve the old
 report and submit a new slice instead of mixing incompatible reviewer contracts.
 
-The free-model catalog controls reasoning capabilities. Verifier requests can use
-up to `limits.verifier_reasoning_tokens` (default 1,500, at most one third of the
-combined output allowance) only when explicit token-budget support is advertised.
-Zero disables it; discovery/smoke do not enable it. Internal reasoning is excluded
+The free-model catalog controls reasoning capabilities. Discovery and verification
+use separate `limits.discovery_reasoning_tokens` and `limits.verifier_reasoning_tokens`
+budgets (each defaults to 1,500, at most one third of the combined output allowance),
+only when explicit token-budget support is advertised. Zero disables a role budget;
+smoke never enables reasoning. Internal reasoning is excluded
 from returned/stored content, and the same one-dispatch accounting boundary applies.
+
+
+## Evidence contract revision 3
+
+Version 0.3 retains quality protocol 2 and adds `review_contract_revision: 3`.
+Prepared older inference jobs fail closed on upgrade; publication-only recovery
+remains possible. Submit a new slice instead of mixing contracts in an old run.
+
+Tests reviews keep runtime subject paths and explicitly list `test_subject_paths`
+that import the subject or have its exact test filename. Only `test_gap` candidates
+can anchor on these supplied tests. Related contracts and direct tests are selected
+before broad filename matches; unrelated supporting files cannot become subjects.
+Repair prompts restate eligible scope and permit an honestly limited empty result.
+A failed job remains incomplete; invalid output is never silently counted as clean.
+
+Verifiers return `absence_scope` and `absence_scope_locations`. A strictly local
+absence-of-control claim needs a complete supplied enclosing definition/file. It is
+not blocked by unrelated omissions. Whole-repository missing-test/policy claims
+still require complete inventory/context; external-system assumptions cannot be
+proved by local source. Missing decisive counterevidence citations trigger one
+bounded repair, and unresolved premises prevent both confirmation and rejection.
+
+Relevant HTTPX excerpts receive a small attributed, dated official-documentation
+reference distinguishing phase/chunk timeouts from total elapsed-time deadlines.
+It is packaged context, not runtime reproduction or a live browsing tool.
+
+
+HTTP exchanges have an elapsed-time deadline as well as socket inactivity timeouts,
+so provider keep-alive bytes cannot hold the worker indefinitely. Interrupted or
+timed-out inference remains counted with ambiguous outcome. The transport requires
+a POSIX main process and refuses to replace an existing alarm; other workflow hosts
+should use the process JSON adapter. Configure `timeout_seconds` for the model's
+observed latency; increasing it does not increase the request allowance. Validation
+errors identify schema field paths/constraints without echoing model-supplied values.

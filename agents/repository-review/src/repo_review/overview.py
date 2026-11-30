@@ -162,6 +162,13 @@ def render(run, events, calls, jobs, accounting, ci=None, *, latest=False):
                     lines.append(
                         "  Guard/caller/test inspected: " + evidence_links(vote["counterevidence"])
                     )
+                if vote.get("absence_scope") not in (None, "not_applicable"):
+                    lines.append("  Absence scope: " + cell(vote["absence_scope"]) + ".")
+                if vote.get("absence_scope_evidence"):
+                    lines.append(
+                        "  Inspected absence scope: "
+                        + evidence_links(vote["absence_scope_evidence"])
+                    )
                 failures = vote.get("quality_gate", {}).get("failures", []) + vote.get(
                     "assumptions", []
                 )

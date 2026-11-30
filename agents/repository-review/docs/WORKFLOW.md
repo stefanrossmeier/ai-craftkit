@@ -166,12 +166,12 @@ Provider-internal work is not observable by this ledger.
 The request includes the explicit model ID, messages, bounded `max_tokens`,
 `temperature: 0.1`, and `provider.allow_fallbacks: false` with
 `provider.require_parameters: true`. No tools or alternative model list are sent.
-Discovery/smoke reasoning is disabled where the parameter is supported. Quality-v2
-verifiers request a bounded reasoning budget only when the catalog explicitly
+Smoke reasoning is disabled. Discovery and quality-v2 verifiers can request separate
+bounded reasoning budgets only when the catalog explicitly
 advertises `reasoning.supports_max_tokens`. The default is 1,500 tokens, capped to
 one third of the combined output allowance, with `exclude: true` so internal
-reasoning is not returned or stored. Set `limits.verifier_reasoning_tokens` to zero
-to disable it. Models lacking that capability keep reasoning disabled. This follows
+reasoning is not returned or stored. Set `limits.discovery_reasoning_tokens` or `limits.verifier_reasoning_tokens` to zero
+to disable that role budget. Models lacking that capability keep reasoning disabled. This follows
 [OpenRouter's reasoning interface](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens);
 reasoning consumes part of the same output allowance and does not create a second
 request. Where supported,
@@ -319,3 +319,38 @@ its path and a private GitHub URL where applicable. Publication can fail separat
 from rendering; check the storage receipt. Queued cancellations also get an overview.
 Only current-protocol evidence-qualified consensus enters the supported ranking;
 legacy findings and human dispositions are retained without automatic rewriting.
+
+
+## Evidence contract revision 3
+
+The v0.3 contract corrects the tests-review scope: directly related supplied tests
+are eligible anchors for test gaps, while runtime subjects remain explicit. Direct
+import relationships and contracts outrank broad filename matches. Bounded CI
+metadata for tests/dependency packs leaves room for the actual assertions and types.
+
+Confirmation and rejection need counterevidence citations. Missing citation metadata
+can receive one counted repair; an ungrounded output after both attempts still makes
+the run incomplete. A valid empty candidate list is completion of a slice, not
+proof that omitted code is correct. Low request use or a complete status alone is
+not a review-quality benchmark.
+
+Absence is classified by scope. Local absence-of-control citations must lie within
+a completely supplied enclosing definition/file. Repository-wide absence still
+needs complete inventory/context, and external-service assumptions remain explicit.
+The scope and supporting quotes appear in the overview. A small attributed HTTPX
+reference prevents treating phase/chunk timeouts as absolute deadlines; source
+review still cannot establish a production timeout incident.
+
+Both discovery and verification support bounded reasoning on capable free models.
+The private instance chooses model IDs per role; using a reasoning-capable discovery
+model does not require changing Samson's conversational model. Model names, actual
+request parameters, output validation and all repairs remain in each run's receipts.
+
+
+HTTP exchanges have an elapsed-time deadline as well as socket inactivity timeouts,
+so provider keep-alive bytes cannot hold the worker indefinitely. Interrupted or
+timed-out inference remains counted with ambiguous outcome. The transport requires
+a POSIX main process and refuses to replace an existing alarm; other workflow hosts
+should use the process JSON adapter. Configure `timeout_seconds` for the model's
+observed latency; increasing it does not increase the request allowance. Validation
+errors identify schema field paths/constraints without echoing model-supplied values.

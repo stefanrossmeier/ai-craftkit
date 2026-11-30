@@ -310,6 +310,9 @@ def test_verifier_reasoning_is_capability_gated_bounded_and_not_a_second_request
     assert len(bodies) == 1
     assert bodies[0]["reasoning"] == {"enabled": True, "max_tokens": 1500, "exclude": True}
     transport.complete(model, [], {"properties": {"candidates": {}}})
+    assert bodies[-1]["reasoning"] == {"enabled": True, "max_tokens": 1500, "exclude": True}
+    assert len(bodies) == 2
+    transport.complete(model, [], {"properties": {"ok": {}}}, smoke=True)
     assert bodies[-1]["reasoning"] == {"enabled": False}
     transport.catalog[model]["reasoning"] = {}
     transport.complete(model, [], {"properties": {"verdicts": {}}})
@@ -320,4 +323,229 @@ def test_verifier_reasoning_can_be_disabled_without_changing_the_model(config_da
     from repo_review.config import Config
 
     config_data["limits"]["verifier_reasoning_tokens"] = 0
+    config_data["limits"]["discovery_reasoning_tokens"] = 0
     assert Config(config_data).limits["verifier_reasoning_tokens"] == 0
+    assert Config(config_data).limits["discovery_reasoning_tokens"] == 0
+
+
+def test_direct_tests_and_contracts_precede_broad_filename_matches():
+    snap = snapshot(
+        {
+            "src/product/pipeline.py": (
+                "from product.contracts import Quote\ndef run(q):\n    return q\n"
+            ),
+            "src/product/contracts.py": "class Quote:\n    value: int\n",
+            "tests/aaa_pipeline_display.py": "# broad filename match\n" * 300,
+            "tests/zzz_actual.py": (
+                "from product.pipeline import run\ndef test_run():\n    assert run(1)==1\n"
+            ),
+        }
+    )
+    idx = SourceIndex(snap)
+    bundle = next(
+        b
+        for b in source.build_bundles(
+            snap, {**DEFAULT_LIMITS, "bundles_per_category": 1}, index=idx
+        )
+        if b["category"] == "tests"
+    )
+    paths = [e["path"] for e in bundle["excerpts"]]
+    assert paths.index("tests/zzz_actual.py") < paths.index("tests/aaa_pipeline_display.py")
+    assert paths.index("src/product/contracts.py") < paths.index("tests/aaa_pipeline_display.py")
+    assert bundle["test_subject_paths"] == ["tests/zzz_actual.py"]
+
+
+def test_tests_category_can_anchor_a_gap_in_a_direct_test_only(candidate, pinned_source):
+    snap = copy.deepcopy(pinned_source)
+    for name in ("tests/test_direct.py", "tests/test_unrelated.py"):
+        snap["files"][name] = copy.deepcopy(snap["files"]["src/delivery.py"])
+    bundle = {
+        "quality_protocol": 2,
+        "category": "tests",
+        "subject_paths": ["src/delivery.py"],
+        "test_subject_paths": ["tests/test_direct.py"],
+        "excerpts": [{"path": p, "start_line": 1, "end_line": 3} for p in snap["files"]],
+    }
+    c = copy.deepcopy(candidate)
+    c["kind"] = "test_gap"
+    c["locations"][0]["path"] = "tests/test_direct.py"
+    contracts.grounded_candidates({"candidates": [c]}, snap, bundle)
+    c["locations"][0]["path"] = "tests/test_unrelated.py"
+    with pytest.raises(ReviewError, match="primary review subject"):
+        contracts.grounded_candidates({"candidates": [c]}, snap, bundle)
+    c["locations"][0]["path"] = "tests/test_direct.py"
+    c["kind"] = "defect"
+    with pytest.raises(ReviewError, match="primary review subject"):
+        contracts.grounded_candidates({"candidates": [c]}, snap, bundle)
+
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_local_absence_uses_complete_enclosing_scope_not_unrelated_inventory(
+    candidate, pinned_source, complete
+):
+    v = {
+        **verdict(candidate),
+        "claim_scope": "absence_of_control",
+        "absence_scope": "local_source",
+        "absence_scope_locations": candidate["locations"],
+    }
+    ex = [{"path": "src/delivery.py", "start_line": 1 if complete else 2, "end_line": 3}]
+    contracts.grounded_verdicts(
+        {"verdicts": [v]},
+        pinned_source,
+        ex,
+        ["claim"],
+        quality={
+            "inventory": {"path_list_complete": False},
+            "context_gaps": [{"path": "docs/unrelated.md"}],
+        },
+        kinds={"claim": "defect"},
+    )
+    assert v["verdict"] == ("CONFIRM" if complete else "UNCERTAIN")
+
+
+def test_local_scope_does_not_establish_missing_repository_tests(candidate, pinned_source):
+    v = {
+        **verdict(candidate),
+        "claim_scope": "missing_test_or_policy",
+        "absence_scope": "local_source",
+        "absence_scope_locations": candidate["locations"],
+    }
+    contracts.grounded_verdicts(
+        {"verdicts": [v]},
+        pinned_source,
+        [{"path": "src/delivery.py", "start_line": 1, "end_line": 3}],
+        ["claim"],
+        quality={"inventory": {"path_list_complete": False}},
+        kinds={"claim": "test_gap"},
+    )
+    assert v["verdict"] == "UNCERTAIN"
+
+
+def test_rejection_with_an_unproven_premise_is_not_decisive(candidate, pinned_source):
+    v = {
+        **verdict(candidate),
+        "verdict": "REJECT",
+        "assumptions": ["HTTP timeout is total elapsed time"],
+    }
+    contracts.grounded_verdicts(
+        {"verdicts": [v]},
+        pinned_source,
+        [{"path": "src/delivery.py", "start_line": 1, "end_line": 3}],
+        ["claim"],
+        quality={"inventory": {"path_list_complete": True}},
+        kinds={"claim": "defect"},
+    )
+    assert v["verdict"] == "UNCERTAIN" and v["original_verdict"] == "REJECT"
+
+
+def test_missing_decisive_citations_can_be_repaired_instead_of_silent_downgrade(
+    candidate, pinned_source
+):
+    v = {**verdict(candidate), "counterevidence_locations": []}
+    with pytest.raises(ReviewError, match="decisive verdict requires cited"):
+        contracts.grounded_verdicts(
+            {"verdicts": [v]},
+            pinned_source,
+            [{"path": "src/delivery.py", "start_line": 1, "end_line": 3}],
+            ["claim"],
+            quality={"contract_revision": 3},
+            kinds={"claim": "debt"},
+        )
+
+
+def test_httpx_fact_context_is_supplied_to_both_reviews_and_attributed(pinned_source):
+    import json
+
+    from repo_review import prompts
+
+    snap = snapshot({"src/product/net.py": "import httpx\nhttpx.Client(timeout=25)\n"})
+    b = next(
+        b for b in source.build_bundles(snap, DEFAULT_LIMITS) if b["category"] == "reliability"
+    )
+    finder = json.loads(prompts.discovery(b, snap, None, 1)[1]["content"])
+    verifier = json.loads(
+        prompts.verification([], b["excerpts"], snap, None, "verifier_b")[1]["content"]
+    )
+    assert finder["library_context"] == verifier["library_context"]
+    facts = finder["library_context"][0]
+    assert facts["source_url"] == "https://www.python-httpx.org/advanced/timeouts/"
+    assert any("not a total elapsed-time deadline" in f for f in facts["facts"])
+
+
+def test_scoped_repair_can_complete_with_zero_findings_without_weakening_admission(app):
+    import json
+
+    original = app.transport.complete
+
+    def complete(model, messages, contract, **kwargs):
+        result = original(model, messages, contract, **kwargs)
+        if "candidates" in contract["properties"]:
+            context = json.loads(messages[1]["content"])
+            if context["bundle"]["category"] == "tests":
+                if len(messages) == 3:
+                    c = copy.deepcopy(app.transport.candidate)
+                    c["locations"][0]["path"] = "tests/not_supplied.py"
+                    result["text"] = json.dumps(
+                        {"candidates": [c], "coverage_notes": "Unvalidated output"}
+                    )
+                else:
+                    assert "candidates: []" in messages[-1]["content"]
+                    assert "src/delivery.py" in messages[-1]["content"]
+                    result["text"] = json.dumps(
+                        {"candidates": [], "coverage_notes": "No supported in-scope gap"}
+                    )
+        return result
+
+    app.transport.complete = complete
+    run = app.submit("sample")
+    result = app.work()["runs"][0]
+    assert result["status"] == "completed"
+    job = next(j for j in app.state.jobs(run["id"]) if j["category"] == "tests")
+    assert job["attempts"] == 2 and job["status"] == "completed"
+    assert len(app.state.calls(run["id"])) == 12
+
+
+def test_schema_error_guides_repair_without_echoing_model_values():
+    c = {"type": "object", "properties": {"state": {"enum": ["ok"]}}}
+    with pytest.raises(ReviewError) as exc:
+        contracts.validate({"state": "private-untrusted-value"}, c)
+    assert "/state (enum)" in str(exc.value)
+    assert "private-untrusted-value" not in str(exc.value)
+
+
+def test_http_deadline_bounds_the_whole_response_and_retains_ambiguity(config_data, monkeypatch):
+    import signal
+    import time
+
+    from repo_review.config import Config
+    from repo_review.transport import OpenRouter, ProviderFailure
+
+    transport = OpenRouter(Config(config_data))
+    monkeypatch.setattr("repo_review.transport.credential", lambda _: "fixture-only")
+    posts = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def read(self, size):
+            for _ in range(20):
+                time.sleep(0.01)  # repeated progress must not replenish the overall deadline
+            return b"{}"
+
+    class Opener:
+        def open(self, request, **kwargs):
+            posts.append(request)
+            return Response()
+
+    transport.opener = Opener()
+    previous = signal.getsignal(signal.SIGALRM)
+    with pytest.raises(ProviderFailure) as exc:
+        transport._request("/chat/completions", {"model": "fixture"}, timeout=0.03)
+    assert exc.value.ambiguous and len(posts) == 1
+    assert signal.getitimer(signal.ITIMER_REAL)[0] == 0
+    assert signal.getsignal(signal.SIGALRM) == previous

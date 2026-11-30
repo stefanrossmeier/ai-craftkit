@@ -131,6 +131,8 @@ class FakeTransport:
                             "requirement_basis": "observable_behavior",
                             "reachability": "ordinary_runtime",
                             "claim_scope": "present_behavior",
+                            "absence_scope": "not_applicable",
+                            "absence_scope_locations": [],
                             "assumptions": [],
                             "requirement_locations": [],
                             "counterevidence_locations": self.candidate["locations"],

@@ -35,6 +35,10 @@ synchronization, backups, and supported filters. The runner returns stable IDs a
 starts its durable worker when configured; do not keep a chat tool open waiting for
 reviews, launch another worker, or simulate specialist/verifier votes yourself.
 Use status/results on a follow-up. A running campaign should not be duplicated.
+A completed status describes execution of the configured slice, not review precision.
+For an incomplete run, name the failed category/job and do not promise that the next
+night will fix the same failure. A valid empty result may complete; invalid output
+after bounded repair must remain visible.
 When the returned summary includes `overview.url`, link it as the readable run
 report. It contains ranked candidates, evidence, both reviews, gaps and call counts;
 there is no need to reconstruct a report from raw JSON.

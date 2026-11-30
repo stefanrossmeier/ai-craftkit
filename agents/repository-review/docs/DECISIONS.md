@@ -93,8 +93,8 @@ and scope, and list unresolved assumptions. Deterministic quality gates downgrad
 unproven confirmations. Trusted operator edits are not an external-input vulnerability;
 maintenance preferences are not defects. This still does not establish model truth.
 Where the model catalog explicitly supports a reasoning token budget, verifiers can
-use a bounded budget within the existing output cap; discovery stays lightweight and
-internal reasoning is excluded from returned content. All inference remains on the
+use a bounded budget within the existing output cap. Discovery has its own configurable
+budget on capable models; internal reasoning is excluded from returned content. All inference remains on the
 same configured free OpenRouter roles and one-dispatch ledger boundary.
 
 Every run now gets a deterministic detailed Markdown overview, including cancelled
@@ -103,3 +103,25 @@ is ranked as provisional support; legacy and disputed claims remain visible sepa
 Per-run observations drive the text so newer canonical edits do not rewrite what that
 run observed. A stable latest overview, result index and status URL make findings
 readable without reconstructing JSON. Rendering adds no model request.
+
+
+### Evidence revision 3
+
+Use direct tests as explicit test-gap anchors rather than forcing every test finding
+to cite a runtime module. Prioritize actual import relationships and data contracts
+over broad test-name matches. Keep invalid jobs incomplete after bounded repair.
+Local absence requires the whole enclosing scope, not a whole repository inventory;
+repository-wide and external absence retain conservative evidence requirements.
+Decisive verdicts need cited counterevidence and no unresolved assumptions in either
+direction. Packaged, attributed HTTPX facts address dependency semantics without a
+nightly browsing/tool loop. Discovery reasoning is configurable independently of
+verifier reasoning and remains inside the same counted free-model dispatch.
+
+
+HTTP exchanges have an elapsed-time deadline as well as socket inactivity timeouts,
+so provider keep-alive bytes cannot hold the worker indefinitely. Interrupted or
+timed-out inference remains counted with ambiguous outcome. The transport requires
+a POSIX main process and refuses to replace an existing alarm; other workflow hosts
+should use the process JSON adapter. Configure `timeout_seconds` for the model's
+observed latency; increasing it does not increase the request allowance. Validation
+errors identify schema field paths/constraints without echoing model-supplied values.
