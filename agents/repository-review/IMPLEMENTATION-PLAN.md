@@ -3,8 +3,10 @@
 Status: approved direction; implementation pending. Updated: 2026-11-30.
 
 This document consolidates the requested system, pilot, operational rollout, and
-acceptance criteria. The current change adds the plan only. Implementation is
-complete only after the runner and skill are installed, exercised through Samson,
+acceptance criteria. The accompanying [reuse assessment](REUSE-ASSESSMENT.md) pins
+inspected licenses, source files, fit decisions, and runtime adoption gates.
+The current change adds planning documents only. Implementation is complete only
+after the runner and skill are installed, exercised through Samson,
 and the agreed nightly schedule has been activated and verified.
 
 ## 1. Objective and scope
@@ -92,8 +94,13 @@ flowchart TD
 
 Each category has a versioned prompt/checklist, applicability rules, evidence
 requirements, relevant deterministic inputs, and examples of valid findings and
-unsupported speculation. All categories are represented in the pilot. Record
+unsupported speculation. Adapt the selected Matt Pocock, Cloudflare, and Alireza
+Rezvani criteria identified in Section 11; do not install their full workflows.
+Fold standards/specification criteria into existing bundles rather than adding
+unmetered reviewer calls. All categories are represented in the pilot. Record
 not-applicable categories with a reason; budget omissions are incomplete coverage.
+Cloud/IAM/Kubernetes, browser, native-binary, and tenant-isolation rules require
+actual target features; a vendor name is neither a requirement nor an exclusion.
 
 Keep behavioral defects, security vulnerabilities, hardening suggestions, CI
 improvements, test gaps, and debt proposals distinct. Debt needs a maintenance
@@ -226,6 +233,11 @@ include the approved invocation, tool version, exit result, artifact pointer/has
 and execution environment identity. For CI, include actual run/job/attempt/head
 SHA and API/log artifact pointers. External advisory evidence needs a source URL,
 retrieval date, affected version, and retained sanitized evidence where permitted.
+
+Record rule provenance separately from target evidence: local rule ID/version,
+prompt digest, and, for adapted rules, the reuse-manifest entry identifying the
+upstream repository, SHA, file, license, and local modifications. Do not conflate
+the upstream rule SHA with the inspected target SHA.
 
 Do not use mutable branch links as the only evidence. Validate paths/ranges and
 excerpts against the recorded snapshot. Evidence pointers must remain usable
@@ -376,7 +388,11 @@ For planning, reserve 25% on top of the base requests:
 These are explicit workload assumptions, not measured review performance. A batch
 must fit the context and preserve sufficient independent verification; split it
 when necessary and charge additional calls. A 25% reserve is not permission for an
-unbounded agent loop. Source size, follow-ups, and model failures can exceed it.
+unbounded agent loop. Reused prompts are criteria within these jobs, not permission
+to run nested skill orchestrators. Optional engine adapters must expose and admit
+every inference dispatch/retry; otherwise the estimates and ledger are invalid.
+Source size, follow-ups, and model failures can exceed the reserve. Keep adapted
+prompts compact, deduplicate overlapping criteria, and measure prompt overhead.
 
 Decision: a verified 1,000/day tier is plausibly sufficient for three bounded
 nightly reviews. Typical load is 180/day; large load is 354/day, before separately
@@ -493,6 +509,9 @@ Proposed reusable layout:
 ```text
 agents/repository-review/
   IMPLEMENTATION-PLAN.md
+  REUSE-ASSESSMENT.md
+  THIRD_PARTY_NOTICES.md       # when material is actually imported
+  third_party/                # reuse manifest and required license texts
   pyproject.toml
   src/repo_review/
   prompts/
@@ -505,8 +524,8 @@ skills/repo-review/
   README.md
 ```
 
-Only this plan exists as a deliverable of the planning change. Avoid creating empty
-implementation scaffolding or pretending future interfaces are already supported.
+Only planning documents are deliverables of this planning change. Avoid creating
+empty implementation scaffolding or pretending future interfaces are already supported.
 Use Python 3.12 and a locked environment unless compatibility inspection gives a
 concrete reason to choose otherwise. Keep dependencies small and implementation
 choices evidence-driven.
@@ -517,10 +536,16 @@ choices evidence-driven.
   capability contracts without reading credential values.
 - [ ] Verify the actual OpenRouter tier/counters and free endpoints through bounded
   smoke tests recorded in the initial durable ledger.
-- [ ] Compare a small owned prototype with Alibaba Open Code Review on a known bug
-  and clean change, using the same model where practical. Evaluate provenance,
-  request observability, scope control, and compatibility; do not trust headline
-  benchmark claims. Adopt it as a discovery adapter only if it simplifies the system.
+- [ ] Start with the selected prompt/rule adaptations in Section 11. Before any
+  source import, record its pinned file-level provenance, license, modifications,
+  and notices in the reuse manifest; do not copy unlicensed article/social prompts.
+- [ ] If Alibaba is evaluated as a discovery adapter, compare known-bug and clean
+  fixtures with the owned bounded discovery path. Prove pre-dispatch admission and
+  receipts for scan, resume, retries, repairs, and any host delegation. Its inspected
+  retry observer bypasses scan requests without request metadata; do not treat a
+  review retry report as complete scan accounting. Reject the adapter if that
+  boundary, NVIDIA compatibility, privacy, or read-only scope cannot be enforced.
+  A second production engine is not a prerequisite for the pilot.
 - [ ] Record the engine/transport choice and exact runtime/dependency versions.
 
 ### P02: contracts, storage, and accounting foundation
@@ -536,7 +561,14 @@ choices evidence-driven.
 
 ### P03: complete single-repository vertical slice
 
-- [ ] Implement all nine category packs and the daily-dash profile.
+- [ ] Implement all nine category packs and the daily-dash profile using the
+  selected criteria, with explicit applicability and source attribution. Keep
+  current advisory evidence separate from offline dependency-pattern heuristics.
+- [ ] Test that adapted criteria do not recursively delegate, call fixed provider
+  models, install tools/hooks, change target files, post issues, ask unattended
+  interactive questions, or inflate severity for a missing test alone.
+- [ ] Evaluate crapper/dryer only if existing checks leave a measurable metrics gap;
+  use pinned prepared tools, scratch outputs, and fixture/source-integrity checks.
 - [ ] Collect SHA-bound CI checks and meaningful failure evidence; identify missing
   or suppressed checks and suggest acceptance criteria without changing CI.
 - [ ] Implement bounded discovery, fresh A/B defect verification, evidence validation,
@@ -587,17 +619,63 @@ exercised Samson skill, and verified nightly operation for all three repositorie
 Future work: issue publication, unchanged-source skipping, additional models,
 more sophisticated code graphs, and additional workflow adapters.
 
-## 11. Design references and verified sources
+## 11. Concrete upstream reuse decisions
 
+The [reuse assessment](REUSE-ASSESSMENT.md) inspects 13 pinned upstream repositories,
+actual licenses, relevant source files, and provider/runtime fit. Selected files
+carry permissive MIT, Apache-2.0, or 0BSD terms; that does not clear unrelated
+subtrees, transitive dependencies, or third-party excerpts. Retain required license
+texts/notices and mark adaptations. The ai-craftkit license does not replace
+upstream obligations. No third-party implementation is imported by this plan.
+
+| Decision | Material and boundary |
+|---|---|
+| Adapt first | Matt Pocock's code-review standards/spec axes, read-only architecture criteria, and bounded diagnosis ideas; not tracker setup, interactive refactoring, or editing. |
+| Adapt first | Cloudflare's reconnaissance/validation plus LLM, supply-chain/CI, and resource/retry hunting criteria; no Cloudflare account or cloud deployment required. |
+| Adapt selectively | Alireza Rezvani's universal and Python reviewer rules; not the whole catalog or offline CVE scripts as current advisory evidence. |
+| Optional metrics | crapper/dryer, 0BSD: local measured leads after setup and sandbox/output checks; reuse existing coverage, and keep heuristic duplication separate from defects. |
+| Conditional engine | Alibaba Open Code Review, Apache-2.0: configurable local discovery, only after every real dispatch is admitted and counted. Scan accounting is specifically unproven. |
+| Reference only | Anthropic reviewer MIT prompts, Addy/wshobson MIT criteria, and selected gstack testing questions; no provider/harness-specific runtime, recursive subagents, or mutation/publication policy. |
+| Defer | Visa harness (Apache-2.0 plus NOTICE/dependencies), local MIT code-review-graph, and 0BSD mutation testing: larger scope/runtime than required for the pilot. |
+
+Matt Pocock already has a reviewing skill, but it requires a nonempty diff and
+checks standards/specification rather than replacing baseline bug hunting. Missing
+specification becomes missing evidence at night. Keep per-axis source citations
+while applying our canonical deduplication, severity, and fresh verification.
+
+Cloudflare is a generic source-audit methodology with optional cloud-specific
+lenses. Apply only features present in each target. Its security-only schema and
+Node validators do not replace our issue-compatible multi-category records.
+
+Prefer selected adaptations over marketplace installers or nested orchestrators.
+The gstack gate-integrity catalog explicitly derives from another skill; verify
+that source's license before copying its wording or IDs, and author CI criteria
+independently meanwhile. Article/social prompts in interesting-items have no
+established blanket reuse permission merely because the collection is licensed.
+
+Before importing material, create `third_party/reuse-manifest.json`, required
+license copies under `third_party/licenses/`, and `THIRD_PARTY_NOTICES.md`. Record
+upstream SHA, exact files/content hashes, mode, local destination, modifications,
+and notices. Connect adapted rule versions to this manifest in run/finding
+provenance. Keep these artifacts absent until actual imports exist, and recheck
+licenses and fixtures when changing pinned versions. The assessment records what
+can be reused; P01/P03 validate runtime behavior before adoption.
+
+## 12. Design references and verified sources
+
+The [reuse assessment](REUSE-ASSESSMENT.md) supplies pinned source/license links
+and takes precedence over the general candidate list below for adoption choices.
 These are design references, not instructions to install every referenced tool.
-Pin and attribute reused material and check its license before copying prompts or
-code. Do not treat source-reported benchmark or productivity claims as independent
+Pin and attribute reused material and recheck its exact license before importing.
+Do not treat source-reported benchmark or productivity claims as independent
 measurements of this system.
 
 - [Existing review board](../review-board/REVIEW-BOARD-SETUP.md): independent
   discovery, skeptical fresh verification, explicit coverage limits.
 - [interesting-items](https://github.com/stefanrossmeier/interesting-items): curated
   review, harness, and prompt ideas inspected during planning.
+- [Matt Pocock skills](https://github.com/mattpocock/skills): MIT; selected
+  standards/specification and architecture criteria, with explicit adaptation.
 - [Cloudflare security-audit-skill](https://github.com/cloudflare/security-audit-skill):
   coverage-led audits, structured evidence, fresh adversarial verification.
 - [Alibaba Open Code Review](https://github.com/alibaba/open-code-review):
@@ -606,9 +684,11 @@ measurements of this system.
   playbooks and separate discovery/verification stages; remediation is outside scope.
 - [Anthropic security review](https://github.com/anthropics/claude-code-security-review):
   diff-aware security review and false-positive filtering.
-- [Review prompt collection](https://github.com/stefanrossmeier/interesting-items/blob/main/items/prompts/claude-code-task-and-review-prompts-93a8767cc6d3.md)
-  and [evidence-first prompt collection](https://github.com/stefanrossmeier/interesting-items/blob/main/items/prompts/prompt-ai-coding-agent-prompts-242f5f134970.md):
-  specification checks, invariants, actual execution paths, and meaningful tests.
+- [Review prompt collection](https://github.com/stefanrossmeier/interesting-items/blob/bd63297fcee7a542ef4d0a011c2d104b91c03df3/items/prompts/claude-code-task-and-review-prompts-93a8767cc6d3.md):
+  reference for specification checks and meaningful tests, not a blanket license to
+  copy article excerpts. Prefer the licensed repository criteria selected above.
+  The previously cited evidence-first social-prompt fragment was not present in
+  this inspected catalog revision; it is not an approved import source.
 - [OpenRouter pricing](https://openrouter.ai/pricing),
   [limits](https://openrouter.ai/docs/api/reference/limits), and
   [free model collection](https://openrouter.ai/collections/free-models): published
