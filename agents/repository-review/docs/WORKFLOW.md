@@ -70,11 +70,14 @@ flowchart TD
    states; an empty collection is not evidence that everything passed.
 6. **Build category jobs.** The nine packs cover correctness, reliability,
    security/privacy, quality/debt, tests, architecture/specifications,
-   dependencies/operations, LLM integration and CI health. Source is split into
-   overlapping line-numbered excerpts. Selection rotates less-reviewed excerpts,
-   then considers affected/open-finding paths and category filename hints. Small
-   public orientation excerpts may be included separately. This is deterministic
-   context selection, not an agent walking the entire call graph.
+   dependencies/operations, LLM integration and CI health. Source selection prioritizes category-relevant product modules and actual CI
+   gates. Copied scaffolding/governance helpers are not default subjects, and
+   legacy noisy findings do not steer every category. Less-reviewed applicable
+   units rotate within that scope. Python AST/import indexing and literal references
+   add actual callers, re-exported contracts/validators, related tests and config.
+   Complete small files or enclosing definitions replace arbitrary local windows
+   where bounds permit. Inventories identify existing-but-omitted files; bounded
+   context gaps remain visible. This is static retrieval, not complete call-graph traversal.
 7. **Discover candidates.** Each category bundle is a normal model request with
    public source, relevant captured CI where applicable, the category criteria,
    candidate limit and a JSON contract. There is no model tool loop, shell,
@@ -163,7 +166,15 @@ Provider-internal work is not observable by this ledger.
 The request includes the explicit model ID, messages, bounded `max_tokens`,
 `temperature: 0.1`, and `provider.allow_fallbacks: false` with
 `provider.require_parameters: true`. No tools or alternative model list are sent.
-Reasoning is disabled when the catalog advertises that parameter. Where supported,
+Discovery/smoke reasoning is disabled where the parameter is supported. Quality-v2
+verifiers request a bounded reasoning budget only when the catalog explicitly
+advertises `reasoning.supports_max_tokens`. The default is 1,500 tokens, capped to
+one third of the combined output allowance, with `exclude: true` so internal
+reasoning is not returned or stored. Set `limits.verifier_reasoning_tokens` to zero
+to disable it. Models lacking that capability keep reasoning disabled. This follows
+[OpenRouter's reasoning interface](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens);
+reasoning consumes part of the same output allowance and does not create a second
+request. Where supported,
 the JSON contract is also sent as strict `response_format`; otherwise the prompt
 contains the contract and local parsing still enforces it. The receipt records the
 requested and resolved model, provider where returned, response ID, usage and cost.
@@ -186,7 +197,7 @@ and the initial deployment select:
 }
 ```
 
-On 2026-11-30 the pilot ledger contains 106 Super VL dispatches and 38 Ultra
+The initial pre-v2 calibration on 2026-11-30 recorded 106 Super VL dispatches and 38 Ultra
 dispatches, with 144 distinct receipts, matching resolved model IDs and recorded
 zero cost. These include startup diagnostics and acceptance tests, not just one
 review. Lightning was a catalog-checked candidate, but was **not** used in these
@@ -294,3 +305,17 @@ For deeper inspection, follow these implementation entry points:
 | [transport.py](../src/repo_review/transport.py) | Credential resolution and exact HTTP path |
 | [contracts.py](../src/repo_review/contracts.py), [registry.py](../src/repo_review/registry.py) | Evidence checks, verdicts, identity/history |
 | [storage.py](../src/repo_review/storage.py) | Private publication and synchronization |
+
+
+## Readable overview for every run
+
+The runner deterministically writes `repositories/<profile>/runs/<id>/overview.md`
+and a compatible `report.md`, plus a latest profile `overview.md` and prefix-level
+`index.md`. No model summarizes or invents additional findings. Each overview
+uses the run's own observations and includes ranked provisional support, unresolved
+and rejected claims, evidence and reviewer reasoning, primary scope/context gaps,
+current-head CI observations, and run/day/account request accounting. Status returns
+its path and a private GitHub URL where applicable. Publication can fail separately
+from rendering; check the storage receipt. Queued cancellations also get an overview.
+Only current-protocol evidence-qualified consensus enters the supported ranking;
+legacy findings and human dispositions are retained without automatic rewriting.

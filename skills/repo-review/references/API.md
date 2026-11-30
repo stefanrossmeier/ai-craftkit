@@ -68,3 +68,39 @@ a CI-only observation may be confirmed without inventing a source-file location.
 Model consensus can still be wrong. Human triage and the pilot precision gate remain
 necessary; unsupported P0 severity is left unassigned. A crash after export is
 recovered as a synchronization-only task, without repeating completed model work.
+
+
+## Quality-v2 results and Markdown overviews
+
+New review runs have `quality_protocol: 2`. Product subjects are separated from
+supporting evidence and copied development tooling. Reviewers receive bounded
+static import/caller/contract/test context, a repository inventory distinguishing
+omitted content from absence, and explicit context gaps. Confirmations must cite
+requirement/counterevidence, establish reachability, and have no unresolved
+assumptions. A maintenance preference cannot justify a defect; trusted operator
+configuration alone cannot justify an external-input security vulnerability.
+Unproven confirmations become UNCERTAIN with retained quality-gate reasons.
+
+Each run exports `overview.md` beside `report.json`, `jobs.json`, `calls.json` and
+`report.md` (a compatible copy of the overview). The profile's `overview.md` is a
+stable latest view. The result prefix's `index.md` links the configured profiles.
+Status/submit/resume summaries include `overview.path` and, for Git storage,
+`overview.url` after local generation. A failed push can leave that URL unavailable;
+consult `storage_status` and `storage_receipt`.
+
+Ranking uses this run's immutable observations, not a newer canonical finding body.
+It separates provisional support, unresolved/legacy candidates and rejected claims,
+and includes source/CI links, both verdict explanations, gaps and request counts.
+Canonical finding dispositions remain separate and history is preserved. Generating
+or synchronizing the overview makes no inference call. Old model-consensus records
+without quality-v2 evidence are retained but are not ranked as newly supported.
+
+A queued cancellation is exported by the worker without inference. Older unfinished
+runs with prepared pre-v2 jobs fail closed on protocol migration; preserve the old
+report and submit a new slice instead of mixing incompatible reviewer contracts.
+
+The free-model catalog controls reasoning capabilities. Verifier requests can use
+up to `limits.verifier_reasoning_tokens` (default 1,500, at most one third of the
+combined output allowance) only when explicit token-budget support is advertised.
+Zero disables it; discovery/smoke do not enable it. Internal reasoning is excluded
+from returned/stored content, and the same one-dispatch accounting boundary applies.

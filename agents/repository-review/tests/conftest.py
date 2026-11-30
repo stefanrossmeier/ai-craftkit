@@ -128,6 +128,12 @@ class FakeTransport:
                             "verdict": self.verdict_b if is_b else "CONFIRM",
                             "reason": "No sent guard before send in supplied function.",
                             "priority": "P2",
+                            "requirement_basis": "observable_behavior",
+                            "reachability": "ordinary_runtime",
+                            "claim_scope": "present_behavior",
+                            "assumptions": [],
+                            "requirement_locations": [],
+                            "counterevidence_locations": self.candidate["locations"],
                             "ci_evidence_ids": [],
                             "locations": self.candidate["locations"],
                         }

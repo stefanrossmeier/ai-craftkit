@@ -92,7 +92,14 @@ class Registry:
                 or vote.get("role") not in ("verifier_a", "verifier_b")
             ):
                 raise ReviewError("Verification receipt is absent from the run ledger")
-        confirmations = [v for v in votes if v["verdict"] == "CONFIRM"]
+        confirmations = [
+            v
+            for v in votes
+            if v["verdict"] == "CONFIRM"
+            and (
+                run.get("quality_protocol") != 2 or v.get("quality_gate", {}).get("passed") is True
+            )
+        ]
         rejected = any(v["verdict"] == "REJECT" for v in votes)
         validation = (
             "source_supported"
@@ -179,6 +186,7 @@ class Registry:
                 last_seen_at=stamp,
                 last_checked_commit=run["source_sha"],
                 last_run_id=run["id"],
+                quality_protocol=run.get("quality_protocol", 1),
                 validation_status=validation,
                 priority=priority,
                 confidence="High" if len(confirmations) == 2 else "Low",

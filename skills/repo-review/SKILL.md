@@ -35,11 +35,15 @@ synchronization, backups, and supported filters. The runner returns stable IDs a
 starts its durable worker when configured; do not keep a chat tool open waiting for
 reviews, launch another worker, or simulate specialist/verifier votes yourself.
 Use status/results on a follow-up. A running campaign should not be duplicated.
+When the returned summary includes `overview.url`, link it as the readable run
+report. It contains ranked candidates, evidence, both reviews, gaps and call counts;
+there is no need to reconstruct a report from raw JSON.
 
 Results are private. Distinguish new, recurring, reopened and rejected/disputed
 findings; link to the private results/evidence when available. Check current
-validation and human disposition before recommending action. Two source-grounded
-confirmations do not mean a test was run. Missing evidence and coverage gaps remain
+validation and human disposition before recommending action. Two model
+confirmations do not mean a test was run. Treat legacy consensus without the current
+quality evidence as unverified; the overview keeps it out of the supported ranking. Missing evidence and coverage gaps remain
 visible. Absence in one run does not resolve a finding.
 
 The initial pilot enables one repository; other configured profiles may be disabled.

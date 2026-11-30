@@ -7,6 +7,7 @@ import urllib.request
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from . import __version__
 from .util import ReviewError
 
 
@@ -52,7 +53,7 @@ class OpenRouter:
         headers = {
             "Authorization": "Bearer " + credential(self.config.transport["credential"]),
             "Content-Type": "application/json",
-            "User-Agent": "ai-craftkit-review/0.1",
+            "User-Agent": "ai-craftkit-review/" + __version__,
         }
         request = urllib.request.Request(
             "https://openrouter.ai/api/v1" + path,
@@ -104,7 +105,7 @@ class OpenRouter:
         return {
             m: {
                 k: self.catalog[m].get(k)
-                for k in ("id", "pricing", "context_length", "supported_parameters")
+                for k in ("id", "pricing", "context_length", "supported_parameters", "reasoning")
             }
             for m in set(self.config.models.values())
         }
@@ -122,6 +123,20 @@ class OpenRouter:
         }
         if "reasoning" in supported:
             body["reasoning"] = {"enabled": False}
+            budget = int(self.config.limits["verifier_reasoning_tokens"])
+            if (
+                not smoke
+                and "verdicts" in contract.get("properties", {})
+                and budget
+                and self.catalog[model].get("reasoning", {}).get("supports_max_tokens") is True
+            ):
+                body["reasoning"] = {
+                    "enabled": True,
+                    "max_tokens": min(
+                        budget, max(1, int(self.config.limits["output_tokens"]) // 3)
+                    ),
+                    "exclude": True,
+                }
         if "response_format" in supported:
             body["response_format"] = {
                 "type": "json_schema",
@@ -148,6 +163,11 @@ class OpenRouter:
                 "usage": usage,
                 "cost_usd": usage.get("cost"),
                 "finish_reason": choice.get("finish_reason"),
+                "inference_parameters": {
+                    "max_tokens": body["max_tokens"],
+                    "reasoning": body.get("reasoning"),
+                    "structured_output": "response_format" in body,
+                },
             }
         except (IndexError, KeyError, TypeError, ValueError):
             raise ProviderFailure(ambiguous=True) from None

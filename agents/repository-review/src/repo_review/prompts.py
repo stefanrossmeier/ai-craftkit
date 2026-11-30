@@ -18,7 +18,8 @@ def provenance(category):
     manifest = json.loads(text)
     return {
         "rule_pack": category,
-        "version": 1,
+        "version": 2,
+        "principles_sha256": digest(asset("prompts/review-principles.md")),
         "rule_pack_sha256": digest(asset("prompts/" + category + ".md")),
         "verification_pack_sha256": digest(asset("prompts/verification.md")),
         "manifest_digest": digest(manifest),
@@ -30,7 +31,11 @@ def provenance(category):
 
 
 def discovery(bundle, source, ci_context, maximum):
-    system = asset("prompts/" + bundle["category"] + ".md")
+    system = (
+        asset("prompts/review-principles.md")
+        + "\n\n"
+        + asset("prompts/" + bundle["category"] + ".md")
+    )
     data = {
         "scope": {
             "repository": source["repository"],
@@ -45,7 +50,7 @@ def discovery(bundle, source, ci_context, maximum):
     return [{"role": "system", "content": system}, {"role": "user", "content": canonical(data)}]
 
 
-def verification(candidates, excerpts, source, ci_context, role):
+def verification(candidates, excerpts, source, ci_context, role, review_context=None):
     brief = (
         "Validate actual control/data flow and reachable triggers."
         if role == "verifier_a"
@@ -83,6 +88,15 @@ def verification(candidates, excerpts, source, ci_context, role):
         "claims": claims,
         "excerpts": numbered(excerpts),
         "ci": ci_context,
+        "review_context": review_context or {},
+        "supplied_files": [
+            {
+                "path": e["path"],
+                "role": e.get("role", "source"),
+                "file_complete": e.get("file_complete", False),
+            }
+            for e in excerpts
+        ],
     }
     return [
         {"role": "system", "content": asset("prompts/verification.md")},
