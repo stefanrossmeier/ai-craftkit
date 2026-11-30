@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "profile": {
+      "type": "string"
+    },
+    "trigger_id": {
+      "type": "string"
+    },
+    "mode": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "queued",
+        "running",
+        "paused_retry",
+        "paused_budget",
+        "storage_sync_failed",
+        "failed",
+        "completed",
+        "incomplete",
+        "cancelled"
+      ]
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string"
+    },
+    "config_digest": {
+      "type": "string"
+    },
+    "active_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "coverage": {
+      "type": "object"
+    },
+    "errors": {
+      "type": "array"
+    },
+    "storage_status": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "repository",
+    "profile",
+    "trigger_id",
+    "mode",
+    "status",
+    "created_at",
+    "updated_at",
+    "config_digest",
+    "active_seconds",
+    "coverage",
+    "errors",
+    "storage_status"
+  ],
+  "additionalProperties": true
+}

@@ -1,0 +1,306 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "finding_id": {
+      "type": "string",
+      "pattern": "^RR-[a-f0-9]{32}$"
+    },
+    "repository": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "issue": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "assignees": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "milestone": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "state": {
+          "enum": [
+            "open",
+            "closed"
+          ]
+        },
+        "state_reason": {
+          "enum": [
+            "completed",
+            "not_planned",
+            "reopened",
+            null
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "closed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "labels",
+        "assignees",
+        "milestone",
+        "state",
+        "state_reason",
+        "created_at",
+        "updated_at",
+        "closed_at"
+      ],
+      "additionalProperties": false
+    },
+    "review": {
+      "type": "object",
+      "required": [
+        "category",
+        "kind",
+        "validation_status",
+        "workflow_status",
+        "fingerprint",
+        "first_seen_at",
+        "last_seen_at",
+        "last_checked_commit",
+        "occurrences",
+        "evidence",
+        "verification",
+        "rule_provenance",
+        "root_cause",
+        "rule_id",
+        "priority",
+        "confidence",
+        "introduced"
+      ],
+      "properties": {
+        "occurrences": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "last_checked_commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "title": "Repository review evidence v1",
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "label",
+              "claim",
+              "repository",
+              "inspected_sha",
+              "path",
+              "start_line",
+              "end_line",
+              "content_sha256",
+              "url",
+              "collected_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "source",
+                  "ci_run",
+                  "ci_job",
+                  "ci_check",
+                  "ci_status",
+                  "ci_workflow",
+                  "ci_log"
+                ]
+              },
+              "label": {
+                "enum": [
+                  "verified",
+                  "inferred",
+                  "uncertain",
+                  "missing"
+                ]
+              },
+              "claim": {
+                "type": "string"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "inspected_sha": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{40}$"
+              },
+              "content_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "start_line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "end_line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "url": {
+                "type": "string"
+              },
+              "collected_at": {
+                "type": "string"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "source"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "quote",
+                    "blob_sha",
+                    "symbol"
+                  ],
+                  "properties": {
+                    "quote": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 16000
+                    },
+                    "blob_sha": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{40}$"
+                    },
+                    "symbol": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "verification": {
+          "type": "array"
+        },
+        "rule_provenance": {
+          "type": "object"
+        },
+        "root_cause": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rule_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "workflow_status": {
+          "enum": [
+            "open",
+            "accepted",
+            "deferred",
+            "dismissed",
+            "resolved"
+          ]
+        },
+        "validation_status": {
+          "enum": [
+            "source_supported",
+            "needs_validation",
+            "rejected",
+            "reproduced",
+            "candidate"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "github": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "number": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "html_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "html_url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "finding_id",
+    "repository",
+    "issue",
+    "review",
+    "github"
+  ],
+  "additionalProperties": false
+}

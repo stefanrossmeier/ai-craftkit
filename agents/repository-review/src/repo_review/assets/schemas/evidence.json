@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Repository review evidence v1",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "label",
+    "claim",
+    "repository",
+    "inspected_sha",
+    "path",
+    "start_line",
+    "end_line",
+    "content_sha256",
+    "url",
+    "collected_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "source",
+        "ci_run",
+        "ci_job",
+        "ci_check",
+        "ci_status",
+        "ci_workflow",
+        "ci_log"
+      ]
+    },
+    "label": {
+      "enum": [
+        "verified",
+        "inferred",
+        "uncertain",
+        "missing"
+      ]
+    },
+    "claim": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "inspected_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "content_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "start_line": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "end_line": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "url": {
+      "type": "string"
+    },
+    "collected_at": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "source"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "quote",
+          "blob_sha",
+          "symbol"
+        ],
+        "properties": {
+          "quote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16000
+          },
+          "blob_sha": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{40}$"
+          },
+          "symbol": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "state_dir": "/absolute/private/review-state",
+  "timezone": "Europe/Berlin",
+  "pilot_repository": "daily-dash",
+  "storage": {
+    "kind": "git",
+    "directory": "/absolute/private/review-results-checkout",
+    "repository": "example-owner/private-review-results",
+    "branch": "main",
+    "prefix": "reviews",
+    "author_name": "Explicit operator identity",
+    "author_email": "operator@example.invalid"
+  },
+  "transport": {
+    "kind": "openrouter",
+    "credential": {
+      "kind": "environment",
+      "variable": "OPENROUTER_API_KEY"
+    }
+  },
+  "models": {
+    "discovery": "nvidia/nemotron-3.5-super-vl:free",
+    "verifier_a": "nvidia/nemotron-3.5-super-vl:free",
+    "verifier_b": "nvidia/nemotron-3-ultra-550b-a55b:free"
+  },
+  "repositories": {
+    "daily-dash": {"repository": "stefanrossmeier/daily-dash", "ref": "main", "enabled": true},
+    "llm-gateway": {"repository": "stefanrossmeier/llm-gateway", "ref": "main", "enabled": false},
+    "ai-dash": {"repository": "stefanrossmeier/ai-dash", "ref": "main", "enabled": false}
+  },
+  "limits": {
+    "daily_calls": 150,
+    "run_calls": 150,
+    "rpm": 10,
+    "concurrency": 2,
+    "bundles_per_category": 2,
+    "candidates_per_bundle": 2,
+    "verification_batch": 4,
+    "input_chars": 64000,
+    "output_tokens": 6000,
+    "timeout_seconds": 180,
+    "active_seconds": 10800,
+    "max_attempts": 2,
+    "provider_reserve_fraction": 0.2
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "candidate_id": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "verdict": {
+            "enum": [
+              "CONFIRM",
+              "REJECT",
+              "UNCERTAIN"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2500
+          },
+          "priority": {
+            "enum": [
+              "P0",
+              "P1",
+              "P2",
+              "P3",
+              null
+            ]
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "start_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "end_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "symbol": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "path",
+                "start_line",
+                "end_line",
+                "symbol"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 4
+          },
+          "ci_evidence_ids": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "pattern": "^(run|job|check|status|workflow|log):[0-9]+$"
+            }
+          }
+        },
+        "required": [
+          "candidate_id",
+          "verdict",
+          "reason",
+          "priority",
+          "locations",
+          "ci_evidence_ids"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 6
+    }
+  },
+  "required": [
+    "verdicts"
+  ],
+  "additionalProperties": false
+}

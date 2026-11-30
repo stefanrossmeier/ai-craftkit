@@ -1,0 +1,26 @@
+name: Repository review tests
+on:
+  pull_request:
+    paths: ['agents/repository-review/**', 'skills/repo-review/**', '.github/workflows/repository-review-tests.yml']
+  push:
+    branches: [main]
+    paths: ['agents/repository-review/**', 'skills/repo-review/**', '.github/workflows/repository-review-tests.yml']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: agents/repository-review
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install uv==0.12.13
+      - run: uv sync --frozen --all-groups --python 3.12
+      - run: uv run --frozen ruff check src tests
+      - run: uv run --frozen ruff format --check src tests
+      - run: uv run --frozen pytest -q
+      - run: uv build --wheel
