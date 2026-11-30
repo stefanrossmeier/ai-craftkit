@@ -128,6 +128,7 @@ class FakeTransport:
                             "verdict": self.verdict_b if is_b else "CONFIRM",
                             "reason": "No sent guard before send in supplied function.",
                             "priority": "P2",
+                            "ci_evidence_ids": [],
                             "locations": self.candidate["locations"],
                         }
                         for c in context["claims"]

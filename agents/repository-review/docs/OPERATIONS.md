@@ -31,7 +31,9 @@ Initial limits are 150 calls/day and/run, 10 dispatches/minute, 3 hours of activ
 work, and two bundles/category. The current worker is sequential. Quota is shared
 across all runs/roles/keys using this ledger. It additionally retains 20% of the
 provider's initially reported remaining daily allowance. Failed, reserved and
-ambiguous attempts remain counted. No paid fallback or fee-bearing tool exists.
+ambiguous attempts remain counted. A durable initial-quota baseline also subtracts
+completed owned calls if the account metadata lags, so unchanged counters cannot
+replenish admission. No paid fallback or fee-bearing tool exists.
 
 ## Worker and Hermes
 
@@ -54,10 +56,30 @@ Create exactly one native Hermes **script-only/no-agent** nightly job, initially
 quickly. Keep delivery local during the pilot; findings/results live in the private
 sink and are available through Samson. No extra model is used by the trigger.
 The worker's status is separate from the trigger's successful queue submission.
+For Hermes versions exposing the verified native interface, after copying the
+skill's nightly script under `~/.hermes/scripts/`:
+
+```sh
+hermes cron create '30 1 * * *' --name 'Nightly repository review pilot' \
+  --script ~/.hermes/scripts/repo-review-nightly.py --no-agent \
+  --interpreter /usr/bin/python3 --deliver local --paused
+hermes cron resume <returned-job-id>
+hermes cron run <returned-job-id>
+```
+
+The inspected version requires resume before run-now. Verify its reported next
+run includes the intended timezone. Read-only skill acceptance should use the
+actual profile with an explicit free model and bounded turns; this gateway rejects
+`--run-budget`, and bypass launches cannot preload skills. Neither limitation
+requires changing Samson's global settings.
+
 Do not install a duplicate host cron/timer. Exercise the native job's run-now path
 and inspect both its receipt and the resulting worker run before declaring it live.
 
-Only daily-dash is enabled for the pilot. llm-gateway and ai-dash have generic
+Only daily-dash is enabled for the pilot. The deployed observation profile starts
+with one bundle and at most one candidate per category to preserve headroom after
+counted startup diagnostics. The reusable defaults/example show two each; changing
+depth is an explicit private-profile decision, with coverage reported either way. llm-gateway and ai-dash have generic
 profiles but remain disabled until the observed-night/quality/allowance gate is
 assessed. `pilot` records this limitation and never silently enables them.
 After assessment, update the private profile intentionally; the normal campaign

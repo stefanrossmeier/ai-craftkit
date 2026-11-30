@@ -39,14 +39,14 @@ user service using `systemctl --no-block`; an existing active service is not dup
 
 A complete slice is not a clean whole-repository verdict. Inspect `coverage`,
 `source_omissions`, CI collection errors, job results, and candidate validation.
-`source_supported` means two separate source-grounded verifiers confirmed the claim;
+`source_supported` means two separate evidence-grounded verifiers confirmed the claim;
 it does not mean a test or exploit was run. `needs_validation` does not count as a
 confirmed defect. No automatic resolution from absence. Rejected and disputed
 candidates remain auditable; human disposition is independent of model validity.
 
 A finding contains a stable `RR-<uuid>` ID, GitHub-compatible issue fields, null
 GitHub-assigned identifiers, inspected full commit SHA, evidence with exact quotes
-and content hashes, call receipts and upstream rule provenance. Source line numbers
+and content hashes, typed captured CI evidence, call receipts and upstream rule provenance. Source line numbers
 are not identity. Conservative root matching uses mechanism plus path/symbol or
 matching blob; ambiguous matches remain separate with possible-duplicate links.
 See packaged `assets/schemas/` for machine contracts.
@@ -62,3 +62,9 @@ quotations from the pinned blobs. An unrecognized model symbol is retained as
 `declared_symbol` with `symbol_match: unverified`, not treated as a verified anchor.
 CI citations use typed `reference_id` values (run/job/check/status/workflow/log),
 preserving the distinction between a check ID and its workflow run.
+
+Verifiers cite code through `locations` and CI records through `ci_evidence_ids`;
+a CI-only observation may be confirmed without inventing a source-file location.
+Model consensus can still be wrong. Human triage and the pilot precision gate remain
+necessary; unsupported P0 severity is left unassigned. A crash after export is
+recovered as a synchronization-only task, without repeating completed model work.

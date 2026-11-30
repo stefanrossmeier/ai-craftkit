@@ -257,3 +257,32 @@ def test_registry_requires_distinct_recorded_verifier_invocations(app):
     votes[1]["call_id"] = votes[0]["call_id"]
     with pytest.raises(ReviewError):
         app.registry.observe(candidate, app.state.run(run["id"]), votes, {})
+
+
+def test_restart_finishes_terminal_export_without_repeating_inference(app):
+    run = app.submit("sample")
+    app.work()
+    completed = app.state.run(run["id"])
+    completed["storage_status"] = "exported"
+    app.state.save_run(completed)
+    calls = len(app.state.calls())
+    result = app.work()["runs"][0]
+    assert result["status"] == "completed" and result["storage_status"] == "persisted"
+    assert len(app.state.calls()) == calls
+
+
+def test_source_review_does_not_convert_unsupported_p0_to_p1(app):
+    run = app.submit("sample")
+    app.work()
+    finding = app.state.findings()[0]
+    candidate = next(
+        j["result"]["candidates"][0]
+        for j in app.state.jobs(run["id"])
+        if j.get("result", {}).get("candidates")
+    )
+    candidate["id"] = "severity-case"
+    votes = copy.deepcopy(finding["review"]["verification"])
+    for vote in votes:
+        vote["priority"] = "P0"
+    app.registry.observe(candidate, app.state.run(run["id"]), votes, {})
+    assert app.state.findings()[0]["review"]["priority"] is None

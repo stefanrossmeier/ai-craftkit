@@ -19,6 +19,8 @@ def provenance(category):
     return {
         "rule_pack": category,
         "version": 1,
+        "rule_pack_sha256": digest(asset("prompts/" + category + ".md")),
+        "verification_pack_sha256": digest(asset("prompts/verification.md")),
         "manifest_digest": digest(manifest),
         "origins": [
             {k: row[k] for k in ("id", "repository", "sha", "license", "files")}
@@ -47,7 +49,8 @@ def verification(candidates, excerpts, source, ci_context, role):
     brief = (
         "Validate actual control/data flow and reachable triggers."
         if role == "verifier_a"
-        else "Actively search for counterexamples, caller invariants, and effective defenses."
+        else "Actively disprove the claim: first derive the actual requirement from source/docs, "
+        "then identify invented assumptions, counterexamples, caller invariants and defenses."
     )
     # Never expose finder priority/confidence, private past reports or other votes.
     claims = [
@@ -62,14 +65,21 @@ def verification(candidates, excerpts, source, ci_context, role):
                 "expected",
                 "actual",
                 "ci_evidence_ids",
+                "locations",
             )
         }
         for c in candidates
     ]
+    for claim in claims:
+        claim["alleged_expected"] = claim.pop("expected")
+        claim["alleged_actual"] = claim.pop("actual")
     data = {
         "repository": source["repository"],
         "inspected_sha": source["sha"],
         "objective": brief,
+        "requirement_rule": "Finder expectations are allegations, not specifications. "
+        "Derive the required behavior independently from supplied source/docs. "
+        "Reject a defect claim when its asserted requirement has no support.",
         "claims": claims,
         "excerpts": numbered(excerpts),
         "ci": ci_context,

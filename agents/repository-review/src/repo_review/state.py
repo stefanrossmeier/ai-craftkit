@@ -339,6 +339,20 @@ class State:
                     "UPDATE calls SET status='unknown',document=? WHERE id=?",
                     (canonical(call), call["id"]),
                 )
+            for row in db.execute("SELECT * FROM runs").fetchall():
+                run = self.decode(row)
+                if run.get("storage_status") == "exported" and run["status"] in (
+                    "completed",
+                    "incomplete",
+                    "failed",
+                    "cancelled",
+                ):
+                    run["execution_status"] = run["status"]
+                    run["status"] = "storage_sync_failed"
+                    db.execute(
+                        "UPDATE runs SET status=?,document=? WHERE id=?",
+                        (run["status"], canonical(run), run["id"]),
+                    )
 
     def accounting(self):
         with self.connection() as db:

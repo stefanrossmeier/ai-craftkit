@@ -105,7 +105,7 @@ class Registry:
         priority = max(priorities) if len(priorities) == 2 and all(priorities) else None
         # Read-only source review never establishes an active P0 incident.
         if priority == "P0":
-            priority = "P1"
+            priority = None
         if candidate["kind"] not in ("defect", "security_vulnerability"):
             priority = "P3" if validation == "source_supported" else None
         stamp = now()

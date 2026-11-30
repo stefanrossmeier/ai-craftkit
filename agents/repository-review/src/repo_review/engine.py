@@ -68,7 +68,11 @@ class Engine:
                     {
                         "role": "user",
                         "content": "Previous output failed validation. Return the JSON contract, "
-                        "with original line ranges from supplied source only.",
+                        "with original line ranges from supplied source only. "
+                        + "Validation error: "
+                        + job.get("validation_error", "invalid output")
+                        + ". Put captured CI reference_ids in ci_evidence_ids; "
+                        + "locations is exclusively for actual supplied source paths.",
                     }
                 )
             try:
@@ -362,7 +366,7 @@ class Engine:
                 run,
                 job,
                 lambda data, j=job: contracts.grounded_verdicts(
-                    data, snap, j["excerpts"], j["candidate_ids"]
+                    data, snap, j["excerpts"], j["candidate_ids"], captured_ci
                 ),
             )
         vote_map = defaultdict(list)
@@ -471,7 +475,7 @@ class Engine:
                         if category == "ci_health" or any(c["ci_evidence_ids"] for c in batch)
                         else None
                     )
-                    contract = contracts.schema("verification")
+                    contract = contracts.verification_contract(excerpts, ci_data)
                     proposed = []
                     for role in ("verifier_a", "verifier_b"):
                         messages = prompts.verification(batch, excerpts, snap, ci_data, role)

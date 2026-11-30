@@ -55,3 +55,22 @@ Unknown symbols remain explicitly unverified metadata with an empty canonical an
 CI evidence uses typed references constrained to collected context. Captured source
 and CI digests are checked again on resume. These changes preserve evidence fidelity
 without requiring a language model to transcribe source bytes.
+
+## CI verification and model calibration
+
+A live CI verifier used CI JSON pointers as source paths because its contract had
+no CI citation field. Verification now has the same typed CI reference mechanism
+as discovery, separate from an allowlisted set of supplied source paths. A failed
+model output stays failed; this change does not rewrite historical votes.
+
+The synthetic clean case exposed a shared hallucination: an exception documented
+for empty input was incorrectly extended to other invalid inputs by both verifiers.
+Finder expectations are now explicitly allegations. The verifier must independently
+derive the actual requirement; the skeptical role specifically checks unsupported
+assumptions. Model agreement remains fallible, not proof. Keep private-only output,
+human triage, and the observation gate; no automated issue publication or fixing.
+Unsupported P0 severity remains unassigned rather than being converted into P1.
+
+A startup test also caught termination between durable export and push receipt.
+Recovery now recognizes that checkpoint and retries only synchronization. It never
+repeats completed inference to repair publication.

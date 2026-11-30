@@ -106,6 +106,7 @@ class Application:
                         run.pop("retry_sync", None)
                     except ReviewError:
                         run["status"] = "storage_sync_failed"
+                        run["storage_status"] = "failed"
                         run.pop("retry_sync", None)
                     self.state.save_run(run)
                 else:
@@ -133,7 +134,10 @@ class Application:
     def serve(self):
         """Idle without network/exports; pick up work submitted during another run."""
         while True:
-            if any(r["status"] in ("queued", "running") for r in self.state.runs()):
+            if any(
+                r["status"] in ("queued", "running") or r.get("storage_status") == "exported"
+                for r in self.state.runs()
+            ):
                 print(json.dumps(self.work()), flush=True)
             time.sleep(5)
 

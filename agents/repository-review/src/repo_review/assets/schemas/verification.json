@@ -62,6 +62,14 @@
               "additionalProperties": false
             },
             "maxItems": 4
+          },
+          "ci_evidence_ids": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "pattern": "^(run|job|check|status|workflow|log):[0-9]+$"
+            }
           }
         },
         "required": [
@@ -69,7 +77,8 @@
           "verdict",
           "reason",
           "priority",
-          "locations"
+          "locations",
+          "ci_evidence_ids"
         ],
         "additionalProperties": false
       },

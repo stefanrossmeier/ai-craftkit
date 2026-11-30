@@ -386,3 +386,52 @@ def test_free_catalog_rejects_any_additional_positive_fee(config_data, monkeypat
     monkeypatch.setattr(transport, "_request", lambda *_: data)
     with pytest.raises(ReviewError):
         transport.preflight()
+
+
+def test_ci_only_verdict_requires_real_typed_evidence(pinned_source):
+    from repo_review.util import digest
+
+    captured = {
+        "collected_at": pinned_source["collected_at"],
+        "evidence": {
+            "jobs": [
+                {"id": 42, "run_id": 40, "head_sha": pinned_source["sha"], "conclusion": "failure"}
+            ]
+        },
+    }
+    captured["digest"] = digest(captured)
+    verdict = {
+        "candidate_id": "x",
+        "verdict": "CONFIRM",
+        "priority": "P2",
+        "reason": "Captured failure",
+        "locations": [],
+        "ci_evidence_ids": ["job:42"],
+    }
+    context = {"evidence": captured["evidence"]}
+    contract = contracts.verification_contract([], context)
+    data = contracts.validate({"verdicts": [verdict]}, contract)
+    result = contracts.grounded_verdicts(data, pinned_source, [], ["x"], captured)
+    assert result["verdicts"][0]["evidence"][0]["kind"] == "ci_job"
+    assert result["verdicts"][0]["evidence"][0]["run_id"] == 40
+    verdict["ci_evidence_ids"] = ["run:42"]
+    with pytest.raises(ReviewError):
+        contracts.grounded_verdicts({"verdicts": [verdict]}, pinned_source, [], ["x"], captured)
+
+
+def test_verifier_schema_never_treats_ci_json_paths_as_source(candidate):
+    contract = contracts.verification_contract([{"path": "src/delivery.py"}])
+    value = {
+        "verdicts": [
+            {
+                "candidate_id": "x",
+                "verdict": "CONFIRM",
+                "priority": "P2",
+                "reason": "Claim",
+                "ci_evidence_ids": [],
+                "locations": [{**candidate["locations"][0], "path": "ci.evidence.runs[0]"}],
+            }
+        ]
+    }
+    with pytest.raises(ReviewError):
+        contracts.validate(value, contract)
