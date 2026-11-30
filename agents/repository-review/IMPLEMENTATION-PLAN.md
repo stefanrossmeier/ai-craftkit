@@ -504,6 +504,33 @@ is private instance configuration; do not expose sensitive details in public log
 
 ## 10. Implementation sequence and acceptance gates
 
+Implementation status, 2026-11-30: the portable runner, all nine category packs,
+private sink, accounting, CI evidence, recovery, and Samson integration are implemented.
+60 offline tests, lint/format, packaging, skill validation, and GitHub CI pass.
+The actual account reports 1,000 free requests/day; Super VL and Ultra roles were
+exercised with zero-cost receipts. Native run-now, Samson submit/resume/status/search,
+private publication, and offline decryption/database recovery were exercised.
+
+Live calibration remains a measurement, not a quality guarantee. One all-category
+slice used 28 calls in approximately four minutes, with eight model-supported claims
+and one unresolved CI verifier citation. Its historical result remains incomplete.
+Fresh acceptance after the contract fix validates typed CI evidence and rejects the
+synthetic unsupported-requirement claim with both verifiers. Earlier failing calls,
+claims, and votes remain in the ledger/results. Do not rewrite those as successful.
+The installed pilot uses one bundle and at most one candidate/category; reusable
+defaults permit two each. The initial two-bundle attempt also retained verification
+headroom by leaving discovery unfinished after counted startup diagnostics.
+
+A provisional three-repository scenario at the 28-call depth is 84 calls, or 105
+with 25% reserve. This fits the 150-call local cap and verified 1,000-call tier;
+worst-case retries/context splits can still exceed the local cap and pause work.
+This is not a measured three-repository p95 or proof of precision. Scheduled control
+inference is zero; six acceptance control calls were separately reported by Hermes.
+Only daily-dash is enabled at 01:30 Europe/Berlin. The first automatic overnight
+firing, five-to-seven distinct successful nights, precision assessment, and the
+other two repositories' rollout remain pending. No issue writer is implemented.
+
+
 Proposed reusable layout:
 
 ```text
@@ -575,7 +602,7 @@ choices evidence-driven.
   or suppressed checks and suggest acceptance criteria without changing CI.
 - [x] Implement bounded discovery, fresh A/B defect verification, evidence validation,
   matching, repeat observations, finding rechecks, and coverage reporting.
-- [ ] Produce a complete private result through the generic agent interface, with
+- [x] Produce a complete private result through the generic agent interface, with
   provenance and a reconciled call ledger. Test interruption/resume without
   repeating completed work.
 
@@ -588,11 +615,12 @@ choices evidence-driven.
   keep live configuration and credentials outside ai-craftkit.
 - [x] Register the custom skill's provenance with the existing backup mechanism
   where applicable, without treating backup exports as editable live sources.
-- [ ] Exercise launch, status, finding lookup, budget inspection, and resume through
+- [x] Exercise launch, status, finding lookup, budget inspection, and resume through
   Samson. Also invoke the same application operations without Hermes to establish
   portability. Account for control calls or disclose unobserved overhead.
-- [ ] Install one nightly daily-dash trigger and verify a real scheduled run.
-  Recover and test the separate application-state backup.
+- [x] Install one nightly daily-dash trigger and verify its native run-now path.
+  Recover and test the separate application-state backup. The first automatic
+  overnight firing is pending; it is part of the observation period below.
 
 ### P05: measured pilot and rollout
 
