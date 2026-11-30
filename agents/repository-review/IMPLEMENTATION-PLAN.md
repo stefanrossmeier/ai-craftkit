@@ -514,8 +514,8 @@ agents/repository-review/
   third_party/                # reuse manifest and required license texts
   pyproject.toml
   src/repo_review/
-  prompts/
-  schemas/
+  src/repo_review/assets/prompts/
+  src/repo_review/assets/schemas/
   profiles/examples/
   tests/
   docs/
@@ -524,54 +524,56 @@ skills/repo-review/
   README.md
 ```
 
-Only planning documents are deliverables of this planning change. Avoid creating
-empty implementation scaffolding or pretending future interfaces are already supported.
+The initial planning changes contained only these documents. The implementation
+now follows this sequence; checked items below describe completed work, while
+future observation/rollout gates remain open.
 Use Python 3.12 and a locked environment unless compatibility inspection gives a
 concrete reason to choose otherwise. Keep dependencies small and implementation
 choices evidence-driven.
 
 ### P01: compatibility and engine decision
 
-- [ ] Inspect current source, instructions, CI, deployed Hermes version, and gateway
+- [x] Inspect current source, instructions, CI, deployed Hermes version, and gateway
   capability contracts without reading credential values.
-- [ ] Verify the actual OpenRouter tier/counters and free endpoints through bounded
+- [x] Verify the actual OpenRouter tier/counters and free endpoints through bounded
   smoke tests recorded in the initial durable ledger.
-- [ ] Start with the selected prompt/rule adaptations in Section 11. Before any
+- [x] Start with the selected prompt/rule adaptations in Section 11. Before any
   source import, record its pinned file-level provenance, license, modifications,
   and notices in the reuse manifest; do not copy unlicensed article/social prompts.
-- [ ] If Alibaba is evaluated as a discovery adapter, compare known-bug and clean
+- [x] Decision: do not adopt Alibaba for the pilot (see docs/DECISIONS.md).
+  If evaluated later as a discovery adapter, compare known-bug and clean
   fixtures with the owned bounded discovery path. Prove pre-dispatch admission and
   receipts for scan, resume, retries, repairs, and any host delegation. Its inspected
   retry observer bypasses scan requests without request metadata; do not treat a
   review retry report as complete scan accounting. Reject the adapter if that
   boundary, NVIDIA compatibility, privacy, or read-only scope cannot be enforced.
   A second production engine is not a prerequisite for the pilot.
-- [ ] Record the engine/transport choice and exact runtime/dependency versions.
+- [x] Record the engine/transport choice and exact runtime/dependency versions.
 
 ### P02: contracts, storage, and accounting foundation
 
-- [ ] Define versioned request/run/finding/observation/evidence/coverage schemas and
+- [x] Define versioned request/run/finding/observation/evidence/coverage schemas and
   the documented GitHub issue field mapping.
-- [ ] Implement pinned source inspection, output validation, private filesystem/Git
+- [x] Implement pinned source inspection, output validation, private filesystem/Git
   persistence, rebuildable search index, and atomic recovery.
-- [ ] Implement call reservations, dispatch receipts, global/per-run limits, locks,
+- [x] Implement call reservations, dispatch receipts, global/per-run limits, locks,
   account reconciliation, and safe failure before enabling live discovery.
-- [ ] Test privacy checks, write conflicts, interrupted push, ledger restart,
+- [x] Test privacy checks, write conflicts, interrupted push, ledger restart,
   ambiguous timeout, concurrent admission, and consistent restore.
 
 ### P03: complete single-repository vertical slice
 
-- [ ] Implement all nine category packs and the daily-dash profile using the
+- [x] Implement all nine category packs and the daily-dash profile using the
   selected criteria, with explicit applicability and source attribution. Keep
   current advisory evidence separate from offline dependency-pattern heuristics.
-- [ ] Test that adapted criteria do not recursively delegate, call fixed provider
+- [x] Test that adapted criteria do not recursively delegate, call fixed provider
   models, install tools/hooks, change target files, post issues, ask unattended
   interactive questions, or inflate severity for a missing test alone.
-- [ ] Evaluate crapper/dryer only if existing checks leave a measurable metrics gap;
+- [x] Decision: defer crapper/dryer until measurements establish a metrics gap;
   use pinned prepared tools, scratch outputs, and fixture/source-integrity checks.
-- [ ] Collect SHA-bound CI checks and meaningful failure evidence; identify missing
+- [x] Collect SHA-bound CI checks and meaningful failure evidence; identify missing
   or suppressed checks and suggest acceptance criteria without changing CI.
-- [ ] Implement bounded discovery, fresh A/B defect verification, evidence validation,
+- [x] Implement bounded discovery, fresh A/B defect verification, evidence validation,
   matching, repeat observations, finding rechecks, and coverage reporting.
 - [ ] Produce a complete private result through the generic agent interface, with
   provenance and a reconciled call ledger. Test interruption/resume without
@@ -579,12 +581,12 @@ choices evidence-driven.
 
 ### P04: create, install, and exercise the Samson skill
 
-- [ ] Create the new Agent Skills-compatible repo-review skill with required
+- [x] Create the new Agent Skills-compatible repo-review skill with required
   frontmatter, natural agent usage, supported operations, evidence rules, failure
   handling, and references to the portable runner. Leave review-board unchanged.
-- [ ] Install a pinned runner and the skill into Samson's actual agenter environment;
+- [x] Install a pinned runner and the skill into Samson's actual agenter environment;
   keep live configuration and credentials outside ai-craftkit.
-- [ ] Register the custom skill's provenance with the existing backup mechanism
+- [x] Register the custom skill's provenance with the existing backup mechanism
   where applicable, without treating backup exports as editable live sources.
 - [ ] Exercise launch, status, finding lookup, budget inspection, and resume through
   Samson. Also invoke the same application operations without Hermes to establish
@@ -602,7 +604,7 @@ choices evidence-driven.
   account consumers; adjust limits or depth explicitly if it does not fit.
 - [ ] Add llm-gateway and ai-dash profiles and baseline runs, then enable them in
   the same nightly campaign. Verify one real scheduled run for each.
-- [ ] Document operation, model/storage reconfiguration, restore, pause/resume,
+- [x] Document operation, model/storage reconfiguration, restore, pause/resume,
   deduplication, budget exhaustion, and safe upgrade/rollback.
 
 Acceptance fixtures must include known bugs and clean code, unsupported claims,
@@ -692,12 +694,13 @@ measurements of this system.
 - [OpenRouter pricing](https://openrouter.ai/pricing),
   [limits](https://openrouter.ai/docs/api/reference/limits), and
   [free model collection](https://openrouter.ai/collections/free-models): published
-  tier policy and account-counter preflight; account entitlement still unverified.
+  tier policy and account-counter preflight; the pilot account reports 1,000/day.
+  Counters can lag dispatch receipts; preserve the stricter local daily cap.
 - [Super VL free](https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free),
   [Ultra free](https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free), and
   [Lightning free](https://openrouter.ai/nvidia/nemotron-3.5-lightning:free): catalog
   availability, output capabilities, and NVIDIA data notice checked 2026-11-30;
-  live compatibility remains an implementation acceptance task.
+  the configured Super VL/Ultra roles passed counted live compatibility requests.
 - [LLM Gateway](https://github.com/stefanrossmeier/llm-gateway): existing project-owned
   aliases, receipts, accounting, and recovery; verify capabilities for selected routes.
 - [GitHub issue API](https://docs.github.com/en/rest/issues/issues#create-an-issue),

@@ -6,6 +6,10 @@ The repository focuses on a simple idea: coding agents should not have to redisc
 
 `ai-craftkit` therefore favors small, reviewable artifacts with explicit evidence boundaries.
 
+The [repository review runner](agents/repository-review/README.md) and
+[repo-review skill](skills/repo-review/SKILL.md) add scheduled source/CI reviews,
+private findings, and durable request accounting for Hermes and other agents.
+
 ## Core model
 
 The current toolkit separates several kinds of knowledge:

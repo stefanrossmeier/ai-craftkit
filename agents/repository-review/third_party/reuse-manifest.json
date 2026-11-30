@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "mattpocock",
+      "repository": "mattpocock/skills",
+      "sha": "9d775f407fb793553675fbe2c12749c89263825d",
+      "license": "MIT",
+      "license_file": "licenses/MIT-mattpocock.txt",
+      "mode": "adapted",
+      "files": [
+        {
+          "path": "skills/engineering/code-review/SKILL.md",
+          "sha256": "9c921a8d88138a41401d8897ca1bb852088ab1b7b605cdd04edc13e3e8aab6dd"
+        },
+        {
+          "path": "skills/engineering/improve-codebase-architecture/SKILL.md",
+          "sha256": "35b03a3db61e0f5aa333ea59b54963e45a3d2ace6649b2ef4f9576603e2582a6"
+        },
+        {
+          "path": "skills/engineering/diagnosing-bugs/SKILL.md",
+          "sha256": "849198df88cdb65fd0d97236604c1fca7ff2f22d2f705f9724a800d0266b118d"
+        }
+      ],
+      "local_destinations": [
+        "src/repo_review/assets/prompts/"
+      ],
+      "modifications": "Condensed into bounded read-only criteria; removed host/provider assumptions, recursive delegation, interaction, editing and publication. Finding schema and runtime independently implemented."
+    },
+    {
+      "id": "cloudflare",
+      "repository": "cloudflare/security-audit-skill",
+      "sha": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8",
+      "license": "MIT",
+      "license_file": "licenses/MIT-cloudflare.txt",
+      "mode": "adapted",
+      "files": [
+        {
+          "path": "skills/security-audit/RECONNAISSANCE.md",
+          "sha256": "02ca887aca84de8ae137f1891bd2f0a54f28d3fa6da92a27f54734382b3381a2"
+        },
+        {
+          "path": "skills/security-audit/VALIDATION-AND-REPORTING.md",
+          "sha256": "b892470cb89bb31f33403e050d4bdfbe2cdaef940ade1496fa65e32b2e129449"
+        },
+        {
+          "path": "skills/security-audit/AI-AND-LLM.md",
+          "sha256": "7335a95c43554eadefcf03ece639291bb0e038c398a179299e3887ffe06bd2ef"
+        },
+        {
+          "path": "skills/security-audit/SUPPLY-CHAIN-AND-RELEASE.md",
+          "sha256": "f372e919940e335468ba1ae09f99026c3986a345f7fe26f8068f132e199f52a5"
+        },
+        {
+          "path": "skills/security-audit/RESOURCE-EXHAUSTION-AND-AVAILABILITY.md",
+          "sha256": "4326fab5c92a0b4c420a70196254040105cd794026562130b59bf1a6db3e4baa"
+        }
+      ],
+      "local_destinations": [
+        "src/repo_review/assets/prompts/"
+      ],
+      "modifications": "Condensed into bounded read-only criteria; removed host/provider assumptions, recursive delegation, interaction, editing and publication. Finding schema and runtime independently implemented."
+    },
+    {
+      "id": "alirezarezvani",
+      "repository": "alirezarezvani/claude-skills",
+      "sha": "b0f2dfc1c27038155a910f7bc045d68b6e583a93",
+      "license": "MIT",
+      "license_file": "licenses/MIT-alirezarezvani.txt",
+      "mode": "adapted",
+      "files": [
+        {
+          "path": "engineering-team/skills/code-reviewer/rules/universal.md",
+          "sha256": "f6d292c24a6bb81dac9c6a628e50bbe508a6417068823e53d052d90073a1d748"
+        },
+        {
+          "path": "engineering-team/skills/code-reviewer/languages/python.md",
+          "sha256": "0e5433e03bca59e31482b44c844f7b04fd8ec392b76920bb4e73b0aa9d66973a"
+        }
+      ],
+      "local_destinations": [
+        "src/repo_review/assets/prompts/"
+      ],
+      "modifications": "Condensed into bounded read-only criteria; removed host/provider assumptions, recursive delegation, interaction, editing and publication. Finding schema and runtime independently implemented."
+    }
+  ]
+}

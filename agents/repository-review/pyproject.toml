@@ -1,0 +1,34 @@
+[project]
+name = "craftkit-repository-review"
+version = "0.1.0"
+description = "Bounded repository reviews with private findings and durable call accounting"
+requires-python = ">=3.12"
+dependencies = ["jsonschema>=4.23,<5"]
+license = "Apache-2.0"
+
+[project.scripts]
+repo-review = "repo_review.entrypoint:main"
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/repo_review"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"third_party" = "repo_review/assets/third_party"
+"THIRD_PARTY_NOTICES.md" = "repo_review/assets/THIRD_PARTY_NOTICES.md"
+
+[dependency-groups]
+dev = ["pytest>=8.3,<10", "ruff>=0.11,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

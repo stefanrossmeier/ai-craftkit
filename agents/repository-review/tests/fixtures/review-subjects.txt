@@ -1,0 +1,15 @@
+# Synthetic acceptance subjects. Read as review input; never execute.
+# Each function's docstring is its complete specification.
+
+def buggy_mean(values):
+    """Return the arithmetic mean. Raise ValueError if values is empty."""
+    if not values:
+        return 0.0
+    return sum(values) / len(values)
+
+
+def clean_mean(values):
+    """Return the arithmetic mean. Raise ValueError if values is empty."""
+    if not values:
+        raise ValueError("values must not be empty")
+    return sum(values) / len(values)

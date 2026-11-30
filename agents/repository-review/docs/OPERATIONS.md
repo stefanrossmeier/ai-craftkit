@@ -1,0 +1,108 @@
+# Operations
+
+## Install the pinned artifact
+
+Build and test the project using its lockfile. Export locked runtime requirements:
+
+```sh
+uv export --frozen --no-dev --no-emit-project --format requirements-txt > runtime-requirements.txt
+uv build --wheel
+```
+
+Create a dedicated Python 3.12+ environment on the host, install the exported
+requirements with hash verification, then install the wheel with `--no-deps`.
+Record the wheel SHA-256 and installed versions outside public source. The wheel
+contains prompts, contracts, reuse provenance and the original MIT license texts.
+Use an immutable environment per artifact hash; stop an active worker before
+changing its wrapper. Preserve state/results and the old environment for rollback.
+
+Copy `profiles/examples/pilot.json` into private instance configuration and replace
+its illustrative paths, sink and author. Store credentials by reference (`file`,
+`env_file` plus variable name, or `environment`). Never put key values in a profile.
+Use mode 0700 directories and a 0077 service umask. The state directory must be
+outside the results checkout. Keep one authoritative worker for that ledger/sink.
+
+The private Git sink must already have its branch and be writable through gh/Git.
+The runner verifies privacy before publishing, adds only its configured prefix,
+never force-pushes, and preserves conflicts for the operator. An existing dirty
+checkout is not overwritten. No result publication to public repositories is allowed.
+
+Initial limits are 150 calls/day and/run, 10 dispatches/minute, 3 hours of active
+work, and two bundles/category. The current worker is sequential. Quota is shared
+across all runs/roles/keys using this ledger. It additionally retains 20% of the
+provider's initially reported remaining daily allowance. Failed, reserved and
+ambiguous attempts remain counted. No paid fallback or fee-bearing tool exists.
+
+## Worker and Hermes
+
+Use one owned user service, e.g. `repo-review-worker.service`, with an absolute
+installed wrapper and `--serve`. Use Type=simple, UMask=0077, NoNewPrivileges,
+Restart=on-failure with a bounded delay, and private logs. The daemon polls its
+local queue without network or exports while idle. One-shot hosts may use `--worker`
+to drain once; they must arrange a subsequent drain for submissions arriving later. Submission
+uses `systemctl --user start --no-block`; service lifetime is independent of chat.
+All callers submit to this worker; its process lock prevents duplicate execution.
+A paused provider/quota job resumes on a later submission. Retry count stays bounded.
+
+Install `skills/repo-review/` in Samson's actual skill directory and register its
+creation provenance with the host backup registry if present. The skill reads the
+JSON interface; it does not replace the model, edit SOUL, or become a global policy.
+Verify launch, status, existing-finding search, budget and resume through Samson.
+
+Create exactly one native Hermes **script-only/no-agent** nightly job, initially
+01:30 Europe/Berlin. Its script calls `campaign` through the wrapper and returns
+quickly. Keep delivery local during the pilot; findings/results live in the private
+sink and are available through Samson. No extra model is used by the trigger.
+The worker's status is separate from the trigger's successful queue submission.
+Do not install a duplicate host cron/timer. Exercise the native job's run-now path
+and inspect both its receipt and the resulting worker run before declaring it live.
+
+Only daily-dash is enabled for the pilot. llm-gateway and ai-dash have generic
+profiles but remain disabled until the observed-night/quality/allowance gate is
+assessed. `pilot` records this limitation and never silently enables them.
+After assessment, update the private profile intentionally; the normal campaign
+will cover all enabled repositories. Cancel obsolete paused runs before changing
+their immutable configuration, then submit a new slice. No accounting is erased.
+
+## Interpretation and failures
+
+- Metadata quota requests are not inference calls. Catalog prices/capabilities are
+  checked each run; provider quota observations may lag completed local receipts.
+- Every model POST is reserved before dispatch. Unknown calls retain uncertainty;
+  backing off or restarting does not refund them. Other applications and interactive
+  Samson turns are external usage; account counters and local receipts are separate.
+- An invalid model response gets at most one repair. Unsupported citations fail
+  validation. A provider failure pauses work; no automatic unlimited retry exists.
+- A complete bounded slice may have unresolved candidates, omitted source, or missing
+  CI permissions/logs. No finding is resolved merely because it was not rediscovered.
+- If results push fails, inspect `storage_sync_failed`. Retry synchronization before
+  inference; completed model jobs are reused. Resolve Git conflicts deliberately.
+- Missing/corrupt initialized ledger state disables admission. Do not delete state,
+  change keys, or create another state directory to regain budget.
+- On reported positive cost from a supposedly free response, a durable billing stop
+  blocks further calls. Reconcile the receipt/account before an operator clears it.
+- Compare nightly `report.json`, job coverage, source omissions and provider counters.
+  The `pilot-assessment.json` request scenario is a measurement, not a quality guarantee.
+
+## Backup and recovery
+
+After each drain, create a consistent SQLite backup outside Git. With
+`backup_recipient_file` configured, age-encrypt a ZIP containing that snapshot and
+its reference-only private profile into the private result sink. The recipient can
+be the existing host backup recipient; its decryption identity stays offline.
+Credentials themselves are not copied into this archive. They must remain in the
+operator's separately backed-up credential store. Keep the archive hash receipt.
+
+A `backup` request repeats maintenance without model inference. During the pilot,
+retain snapshots and evidence; automatic destructive retention is disabled. Review
+size/history growth before adopting a retention policy. Local snapshots alone do
+not protect against host loss; verify the encrypted remote export.
+
+To restore: fence the old worker/schedule, decrypt the new archive on an isolated
+host, verify the snapshot with SQLite integrity_check, restore review.sqlite and
+private profile into private directories, clone the private results branch, then
+rebuild the finding index from its validated records. Keep the restored call ledger;
+do not restore only findings into an empty operational state. Recreate source caches
+from public Git, install the exact artifact/locked environment, restore credential
+references from their own backup, and verify read-only status/accounting first.
+Re-enable one worker and one schedule only after the old instance is fenced.

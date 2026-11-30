@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "finding_id": {
+      "type": "string"
+    },
+    "candidate_id": {
+      "type": "string"
+    },
+    "inspected_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "observed_at": {
+      "type": "string"
+    },
+    "change": {
+      "type": "string"
+    },
+    "validation_status": {
+      "type": "string"
+    },
+    "candidate": {
+      "type": "object"
+    },
+    "verification": {
+      "type": "array"
+    },
+    "rule_provenance": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "run_id",
+    "finding_id",
+    "candidate_id",
+    "inspected_sha",
+    "observed_at",
+    "change",
+    "validation_status",
+    "candidate",
+    "verification",
+    "rule_provenance"
+  ],
+  "additionalProperties": true
+}

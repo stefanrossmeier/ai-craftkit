@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "root_cause": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 240,
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "trigger": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "expected": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "actual": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "impact": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "recommendation": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "acceptance_criteria": {
+            "type": "string",
+            "maxLength": 6000,
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "defect",
+              "security_vulnerability",
+              "hardening",
+              "debt",
+              "test_gap",
+              "ci_improvement"
+            ]
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "start_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "end_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "symbol": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "path",
+                "start_line",
+                "end_line",
+                "symbol"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 4
+          },
+          "ci_evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(run|job|check|status|workflow|log):[0-9]+$"
+            },
+            "maxItems": 4
+          }
+        },
+        "required": [
+          "rule_id",
+          "root_cause",
+          "title",
+          "summary",
+          "trigger",
+          "expected",
+          "actual",
+          "impact",
+          "recommendation",
+          "acceptance_criteria",
+          "kind",
+          "locations",
+          "ci_evidence_ids"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2
+    },
+    "coverage_notes": {
+      "type": "string",
+      "maxLength": 2500
+    }
+  },
+  "required": [
+    "candidates",
+    "coverage_notes"
+  ],
+  "additionalProperties": false
+}

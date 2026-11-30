@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "job_id": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    },
+    "model_requested": {
+      "type": "string"
+    },
+    "model_resolved": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "provider": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "reserved",
+        "dispatched",
+        "completed",
+        "failed",
+        "unknown"
+      ]
+    },
+    "receipt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "usage": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "cost_usd": {
+      "type": [
+        "number",
+        "string",
+        "null"
+      ]
+    },
+    "prompt_digest": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "parent_attempt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "attempt_kind": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "run_id",
+    "job_id",
+    "repository",
+    "category",
+    "role",
+    "model_requested",
+    "model_resolved",
+    "provider",
+    "created_at",
+    "status",
+    "receipt",
+    "usage",
+    "cost_usd",
+    "prompt_digest",
+    "parent_attempt",
+    "attempt_kind"
+  ],
+  "additionalProperties": true
+}

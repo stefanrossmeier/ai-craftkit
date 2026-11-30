@@ -1,0 +1,47 @@
+# Repository review
+
+A bounded review runner for Hermes and other agentic workflows. It reviews pinned
+public Git source and captured GitHub CI state, stores issue-shaped findings in a
+separate private sink, and records every owned inference dispatch before sending.
+It is separate from the existing review-board agents.
+
+Start with [operations](docs/OPERATIONS.md), the [JSON agent interface](docs/API.md),
+and the [implementation plan](IMPLEMENTATION-PLAN.md). The
+[reuse assessment](REUSE-ASSESSMENT.md) records source/license decisions. Adapted
+criteria retain their [notices](THIRD_PARTY_NOTICES.md) and exact provenance.
+
+The nine packs cover correctness, reliability, security/privacy, quality/debt,
+tests, architecture/specifications, dependencies/operations, LLM integration,
+and CI health. Reviews are bounded slices, not a claim that all code was deeply
+reviewed. Findings distinguish source reasoning, disputes, rejected claims and
+unresolved evidence. No target code is executed by this release.
+
+## Development
+
+Requires Python 3.12+ and uv. From this directory:
+
+```sh
+uv sync --frozen --all-groups --python 3.12
+uv run ruff check src tests
+uv run ruff format --check src tests
+uv run pytest -q
+uv build --wheel
+```
+
+Tests are offline; injected model responses exercise orchestration and evidence
+contracts. They do not establish real model precision. Real acceptance receipts and
+pilot findings belong in the private results sink, not this source repository.
+
+## Current boundary
+
+The runner uses direct OpenRouter transport, strict free-model catalog checks, no
+provider fallback, no tool loops, at most one repair/retry, and transactional
+reservations. It supports local filesystem or private GitHub result storage.
+No issue writer, automatic fixer, target test execution, cloud credentials,
+marketplace installer, or unchanged-SHA skip is provided.
+
+Samson's skill submits durable jobs and reads results. A small JSON process adapter
+supports service managers and other agents; there is no human CLI product surface.
+The installed worker executes sequentially, within the configured maximum of two
+in-flight requests. Other applications and interactive Samson turns remain external
+account usage; provider counters are observed separately and can lag local receipts.
