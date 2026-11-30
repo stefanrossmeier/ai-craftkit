@@ -1,6 +1,6 @@
 [project]
 name = "craftkit-repository-review"
-version = "0.3.1"
+version = "0.4.0"
 description = "Bounded repository reviews with private findings and durable call accounting"
 requires-python = ">=3.12"
 dependencies = ["jsonschema>=4.23,<5"]

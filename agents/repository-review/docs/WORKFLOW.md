@@ -354,3 +354,15 @@ a POSIX main process and refuses to replace an existing alarm; other workflow ho
 should use the process JSON adapter. Configure `timeout_seconds` for the model's
 observed latency; increasing it does not increase the request allowance. Validation
 errors identify schema field paths/constraints without echoing model-supplied values.
+
+## Scheduled multi-repository operation
+
+The single-repository pilot above is the initial configuration, not a fixed limit.
+An explicit owner rollout can enable multiple profiles and stagger their native
+Hermes no-agent submission jobs. Each uses the same durable worker and shared
+ledger; a long review delays the queued next review instead of overlapping it.
+The optional five-minute completion monitor posts private result summaries through
+Hermes only to an explicitly configured/authorized Telegram destination. It remains
+quiet for ordinary queued/running work and unchanged results, reports failures and
+missing evidence, and makes no controller inference request. See the
+[deployment and recovery details](OPERATIONS.md#staggered-repository-schedules-and-completion-notifications).
