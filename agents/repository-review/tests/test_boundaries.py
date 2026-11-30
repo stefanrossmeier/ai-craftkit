@@ -372,3 +372,17 @@ def test_source_range_can_span_adjacent_excerpts_but_not_gaps(pinned_source):
     excerpts[1]["start_line"] = 3
     with pytest.raises(ReviewError):
         source.evidence(location, pinned_source, excerpts)
+
+
+@pytest.mark.parametrize("fee", ["input_cache_read", "input_cache_write", "request"])
+def test_free_catalog_rejects_any_additional_positive_fee(config_data, monkeypatch, fee):
+    transport = OpenRouter(Config(config_data))
+    data = {
+        "data": [
+            {"id": model, "pricing": {"prompt": "0", "completion": "0", fee: "0.01"}}
+            for model in set(config_data["models"].values())
+        ]
+    }
+    monkeypatch.setattr(transport, "_request", lambda *_: data)
+    with pytest.raises(ReviewError):
+        transport.preflight()

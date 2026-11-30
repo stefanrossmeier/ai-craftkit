@@ -96,7 +96,7 @@ class OpenRouter:
                 if any(
                     Decimal(str(v)) > 0
                     for k, v in pricing.items()
-                    if k not in ("prompt", "completion", "input_cache_read", "input_cache_write")
+                    if k not in ("prompt", "completion")
                 ):
                     raise ReviewError("Model lists additional fees")
             except (InvalidOperation, KeyError):

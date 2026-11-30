@@ -143,7 +143,8 @@ class Results:
             ]
             for event in events:
                 summary.append(
-                    f"- {event['finding_id']}: {event['change']}; "
+                    f"- [{event['finding_id']}](../../findings/{event['finding_id']}.json): "
+                    f"{event['change']}; "
                     f"{event['validation_status']} — {event['candidate']['title']}"
                 )
             if not events:
