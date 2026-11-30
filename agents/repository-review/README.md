@@ -5,7 +5,8 @@ public Git source and captured GitHub CI state, stores issue-shaped findings in 
 separate private sink, and records every owned inference dispatch before sending.
 It is separate from the existing review-board agents.
 
-Start with [operations](docs/OPERATIONS.md), the [JSON agent interface](docs/API.md),
+Start with [how the workflow and inference work](docs/WORKFLOW.md),
+[operations](docs/OPERATIONS.md), the [JSON agent interface](docs/API.md),
 and the [implementation plan](IMPLEMENTATION-PLAN.md). The
 [reuse assessment](REUSE-ASSESSMENT.md) records source/license decisions. Adapted
 criteria retain their [notices](THIRD_PARTY_NOTICES.md) and exact provenance.
