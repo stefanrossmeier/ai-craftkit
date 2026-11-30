@@ -1,9 +1,10 @@
 """Private result export and Git synchronization, independent of inference."""
 
-import json
+from urllib.parse import quote
 
 from .contracts import schema, validate
-from .util import ReviewError, atomic_json, canonical, command, git, github, read_json
+from .overview import render
+from .util import ReviewError, atomic_json, atomic_text, canonical, command, git, github, read_json
 
 
 class Results:
@@ -128,52 +129,71 @@ class Results:
                 folder / "coverage" / "latest.json",
                 self.state.meta("coverage:" + run["repository"]) or {},
             )
-            summary = [
-                f"# Review {run['id']}",
-                "",
-                f"Repository: {run['repository']}",
-                f"Inspected commit: `{run.get('source_sha', 'unresolved')}`",
-                f"Status: {run['status']}; result synchronization: {run['storage_status']}",
-                f"Inference attempts: {len(self.state.calls(run['id']))}",
-                "",
-                "Source analysis only. No target code, tests, or live reproduction executed.",
-                "",
-                "## Findings",
-                "",
-            ]
-            for event in events:
-                summary.append(
-                    f"- [{event['finding_id']}](../../findings/{event['finding_id']}.json): "
-                    f"{event['change']}; "
-                    f"{event['validation_status']} — {event['candidate']['title']}"
-                )
-            if not events:
-                summary.append(
-                    "No registered candidates; assess coverage and errors before interpreting this."
-                )
-            summary.extend(
-                [
-                    "",
-                    "## Coverage",
-                    "",
-                    "```json",
-                    json.dumps(run.get("coverage", {}), indent=2),
-                    "```",
-                    "",
-                    "## Limitations and errors",
-                    "",
-                    "```json",
-                    json.dumps(run.get("errors", []), indent=2),
-                    "```",
-                    "",
-                ]
+            captured_ci = None
+            ci_path = run_root / "evidence" / "ci.json"
+            if ci_path.exists():
+                captured_ci = read_json(ci_path)
+            calls = self.state.calls(run["id"])
+            jobs = self.state.jobs(run["id"])
+            accounting = self.state.accounting()
+            overview = render(run, events, calls, jobs, accounting, captured_ci)
+            atomic_text(run_root / "overview.md", overview)
+            atomic_text(run_root / "report.md", overview)
+            atomic_text(
+                folder / "overview.md",
+                render(run, events, calls, jobs, accounting, captured_ci, latest=True),
             )
-            run_root.mkdir(parents=True, exist_ok=True, mode=0o700)
-            (run_root / "report.md").write_text("\n".join(summary))
             atomic_json(
                 folder / "latest.json",
-                {"run_id": run["id"], "status": run["status"], "source_sha": run.get("source_sha")},
+                {
+                    "run_id": run["id"],
+                    "status": run["status"],
+                    "source_sha": run.get("source_sha"),
+                    "overview": "runs/" + run["id"] + "/overview.md",
+                },
             )
+        index = [
+            "# Repository review overviews",
+            "",
+            "Each overview contains ranked candidates, verification, evidence, "
+            "coverage and call accounting.",
+            "",
+        ]
+        for name, profile in self.config.repos.items():
+            overview = self.root / "repositories" / name / "overview.md"
+            state = "enabled" if profile.get("enabled", False) else "disabled"
+            if overview.exists():
+                index.append(
+                    f"- [{name}: latest overview](repositories/{name}/overview.md) "
+                    f"— {state}; [run history](repositories/{name}/runs)."
+                )
+            else:
+                index.append(f"- {name}: {state}; no overview yet.")
+        atomic_text(self.root / "index.md", "\n".join(index) + "\n")
+
+    def overview_reference(self, run):
+        relative = (
+            self.config.prefix
+            / "repositories"
+            / run["profile"]
+            / "runs"
+            / run["id"]
+            / "overview.md"
+        )
+        if not (self.path / relative).exists():
+            return None
+        reference = {"path": relative.as_posix()}
+        if self.config.storage["kind"] == "git":
+            branch = quote(self.config.storage.get("branch", "main"), safe="")
+            reference["url"] = (
+                "https://github.com/"
+                + self.config.storage["repository"]
+                + "/blob/"
+                + branch
+                + "/"
+                + quote(relative.as_posix(), safe="/")
+            )
+        return reference
 
     def evidence(self, run, source, ci):
         path = self.root / "repositories" / run["profile"] / "runs" / run["id"] / "evidence"

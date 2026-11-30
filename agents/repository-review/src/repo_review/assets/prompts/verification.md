@@ -23,3 +23,20 @@ edge-case defects are P2; improvements/debt are P3. Missing tests, style or hypo
 cannot justify P0/P1. Use null priority when impact is unverified. Return JSON in the supplied schema only.
 
 Source excerpts use original line-number prefixes (`123 | code`). Cite those line numbers; do not output fabricated source quotations.
+
+
+Protocol v2: independently derive requirement_basis and reachability. Do not reuse a finder's
+expectation as authority. Cite requirement_locations for an explicit contract, and cite
+counterevidence_locations for the actual caller, guard, validator or test you inspected to try to
+refute the claim. These are original paths/ranges from the supplied source, not prose or CI pointers.
+A source function may supply both when it contains the relevant contract and guard.
+Classify claim_scope honestly: present_behavior, absence_of_control, or missing_test_or_policy.
+Record every needed unproven premise in assumptions. CONFIRM requires assumptions: []. If a caller,
+configuration, runtime authority or expected check is not established, return UNCERTAIN or REJECT.
+A truncated inventory or context_gaps does not establish absence. An explicit documented rule that
+is already enforced is counterevidence; lack of an extra redundant guard is not a defect.
+For security_vulnerability require reachable untrusted external input and a demonstrated trust-boundary
+violation. Trusted operator edits alone are not such a boundary. Otherwise classify as hardening
+only when a real maintenance risk is evidenced. P0 is not an available source-review priority.
+For CI, compare the actual inspected head SHA; historical failures or unavailable log output do not
+prove current failure, flakiness, missing emitted diagnostics or missing lockfiles.

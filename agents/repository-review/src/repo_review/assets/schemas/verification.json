@@ -70,6 +70,102 @@
               "type": "string",
               "pattern": "^(run|job|check|status|workflow|log):[0-9]+$"
             }
+          },
+          "requirement_basis": {
+            "enum": [
+              "explicit_contract",
+              "observable_behavior",
+              "ci_state",
+              "maintenance_risk",
+              "unsupported"
+            ]
+          },
+          "reachability": {
+            "enum": [
+              "untrusted_external",
+              "ordinary_runtime",
+              "trusted_operator_only",
+              "not_established"
+            ]
+          },
+          "claim_scope": {
+            "enum": [
+              "present_behavior",
+              "absence_of_control",
+              "missing_test_or_policy"
+            ]
+          },
+          "assumptions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 6
+          },
+          "requirement_locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "start_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "end_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "symbol": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "path",
+                "start_line",
+                "end_line",
+                "symbol"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 4
+          },
+          "counterevidence_locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "start_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "end_line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "symbol": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "path",
+                "start_line",
+                "end_line",
+                "symbol"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 4
           }
         },
         "required": [

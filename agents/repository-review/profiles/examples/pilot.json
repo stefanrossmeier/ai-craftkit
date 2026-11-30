@@ -39,6 +39,7 @@
     "verification_batch": 4,
     "input_chars": 64000,
     "output_tokens": 6000,
+    "verifier_reasoning_tokens": 1500,
     "timeout_seconds": 180,
     "active_seconds": 10800,
     "max_attempts": 2,

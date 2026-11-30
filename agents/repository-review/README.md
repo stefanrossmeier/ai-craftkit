@@ -46,3 +46,20 @@ supports service managers and other agents; there is no human CLI product surfac
 The installed worker executes sequentially, within the configured maximum of two
 in-flight requests. Other applications and interactive Samson turns remain external
 account usage; provider counters are observed separately and can lag local receipts.
+
+## Read each run without opening JSON
+
+Every finished, incomplete, failed or cancelled run exports a detailed `overview.md`
+under `repositories/<profile>/runs/<run-id>/`. It includes ranked provisional
+findings, claim/impact/action/acceptance checks, pinned evidence, both reviewers'
+reasoning, unresolved and rejected candidates, coverage and call accounting.
+`report.md` retains a compatible copy. `repositories/<profile>/overview.md` is the
+latest view, and `index.md` at the configured result prefix links all repositories.
+The status operation returns an overview reference once it exists.
+
+Release 0.2 uses product-focused subject selection and static caller/import/test
+retrieval. Verifiers must cite requirements and counterevidence, establish
+reachability, and expose assumptions. Unsupported premises or bounded absence
+claims are downgraded rather than ranked. The two reviews still use the configured
+free NVIDIA/OpenRouter roles; rendering an overview makes no model calls. Legacy
+consensus remains auditable and is not promoted into the new overview ranking.

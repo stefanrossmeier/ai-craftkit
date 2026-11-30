@@ -82,6 +82,9 @@ class Application:
             key = job["phase"] + ":" + job["status"]
             counts[key] = counts.get(key, 0) + 1
         result["jobs"] = counts
+        overview = self.results.overview_reference(run)
+        if overview:
+            result["overview"] = overview
         return result
 
     def work(self):
@@ -135,7 +138,10 @@ class Application:
         """Idle without network/exports; pick up work submitted during another run."""
         while True:
             if any(
-                r["status"] in ("queued", "running") or r.get("storage_status") == "exported"
+                r["status"] in ("queued", "running")
+                or r.get("storage_status") == "exported"
+                or r["status"] == "cancelled"
+                and r.get("storage_status") == "pending"
                 for r in self.state.runs()
             ):
                 print(json.dumps(self.work()), flush=True)

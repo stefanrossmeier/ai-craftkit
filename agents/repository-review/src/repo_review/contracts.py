@@ -40,7 +40,7 @@ def parse(text, contract):
     return validate(data, contract)
 
 
-def discovery_contract(maximum, ci_context=None):
+def discovery_contract(maximum, ci_context=None, excerpts=None):
     contract = schema("discovery")
     contract["properties"]["candidates"]["maxItems"] = maximum
     prop = contract["properties"]["candidates"]["items"]["properties"]["ci_evidence_ids"]
@@ -49,17 +49,34 @@ def discovery_contract(maximum, ci_context=None):
         prop["items"]["enum"] = allowed
     else:
         prop["maxItems"] = 0
+    if excerpts:
+        contract["properties"]["candidates"]["items"]["properties"]["locations"]["items"][
+            "properties"
+        ]["path"]["enum"] = sorted({e["path"] for e in excerpts})
     return contract
 
 
-def verification_contract(excerpts, ci_context=None):
+def verification_contract(excerpts, ci_context=None, *, quality=False):
     contract = schema("verification")
     properties = contract["properties"]["verdicts"]["items"]["properties"]
+    if quality:
+        contract["properties"]["verdicts"]["items"]["required"].extend(
+            [
+                "requirement_basis",
+                "reachability",
+                "claim_scope",
+                "assumptions",
+                "requirement_locations",
+                "counterevidence_locations",
+            ]
+        )
+        properties["priority"]["enum"] = ["P1", "P2", "P3", None]
     paths = sorted({e["path"] for e in excerpts})
-    if paths:
-        properties["locations"]["items"]["properties"]["path"]["enum"] = paths
-    else:
-        properties["locations"]["maxItems"] = 0
+    for field in ("locations", "requirement_locations", "counterevidence_locations"):
+        if paths:
+            properties[field]["items"]["properties"]["path"]["enum"] = paths
+        else:
+            properties[field]["maxItems"] = 0
     allowed = sorted(references(ci_context or {}))
     if allowed:
         properties["ci_evidence_ids"]["items"]["enum"] = allowed
@@ -107,6 +124,18 @@ def grounded_candidates(data, source, bundle, ci=None):
         candidate["evidence"] = [
             evidence(location, source, bundle["excerpts"]) for location in candidate["locations"]
         ]
+        if bundle.get("quality_protocol") == 2:
+            subjects = set(bundle["subject_paths"])
+            if not any(e["path"] in subjects for e in candidate["evidence"]):
+                raise ReviewError(
+                    "Candidate must concern a primary review subject, not context-only files"
+                )
+            if candidate["kind"] in ("defect", "security_vulnerability") and all(
+                e["path"].endswith(".md") for e in candidate["evidence"]
+            ):
+                raise ReviewError(
+                    "Documentation alone cannot prove a runtime defect or security exploit"
+                )
         candidate["category"] = bundle["category"]
         candidate["evidence"].extend(
             ci_evidence(reference, source, ci, candidate["evidence"][0])
@@ -115,7 +144,7 @@ def grounded_candidates(data, source, bundle, ci=None):
     return data
 
 
-def grounded_verdicts(data, source, excerpts, ids, ci=None):
+def grounded_verdicts(data, source, excerpts, ids, ci=None, *, quality=None, kinds=None):
     got = [v["candidate_id"] for v in data["verdicts"]]
     if len(got) != len(set(got)) or set(got) != set(ids):
         raise ReviewError("Verifier must return one verdict for every supplied candidate")
@@ -128,4 +157,48 @@ def grounded_verdicts(data, source, excerpts, ids, ci=None):
         )
         if verdict["verdict"] == "CONFIRM" and not verdict["evidence"]:
             raise ReviewError("Confirmation requires collected source or CI evidence")
+        if quality is not None:
+            quality_verdict(
+                verdict, source, excerpts, quality, (kinds or {}).get(verdict["candidate_id"])
+            )
     return data
+
+
+def quality_verdict(verdict, source, excerpts, context, kind):
+    """Fail closed on unsupported contracts, reachability or bounded absence claims."""
+    verdict["requirement_evidence"] = [
+        evidence(loc, source, excerpts) for loc in verdict.get("requirement_locations", [])
+    ]
+    verdict["counterevidence"] = [
+        evidence(loc, source, excerpts) for loc in verdict.get("counterevidence_locations", [])
+    ]
+    problems = []
+    if verdict["verdict"] == "CONFIRM":
+        basis = verdict.get("requirement_basis", "unsupported")
+        if basis == "unsupported":
+            problems.append("No independently established requirement or observed behavior")
+        if verdict.get("assumptions"):
+            problems.append("Confirmation depends on unresolved assumptions")
+        if verdict.get("reachability", "not_established") == "not_established":
+            problems.append("Reachable trigger is not established")
+        if kind == "security_vulnerability" and verdict.get("reachability") != "untrusted_external":
+            problems.append("No external untrusted-input security boundary is established")
+        if kind in ("defect", "security_vulnerability") and basis == "maintenance_risk":
+            problems.append("A maintenance preference is not a demonstrated behavior defect")
+        if basis == "explicit_contract" and not verdict["requirement_evidence"]:
+            problems.append("Claimed explicit requirement has no cited source contract")
+        if basis == "ci_state" and not verdict.get("ci_evidence_ids"):
+            problems.append("CI-state confirmation has no captured CI reference")
+        if basis != "ci_state" and not verdict["counterevidence"]:
+            problems.append("No source guard/caller/test counterevidence was checked")
+        if verdict.get("claim_scope") in ("absence_of_control", "missing_test_or_policy"):
+            if context.get("context_gaps") or not context.get("inventory", {}).get(
+                "path_list_complete"
+            ):
+                problems.append("Bounded or omitted context cannot establish the claimed absence")
+    verdict["quality_gate"] = {"version": 2, "passed": not problems, "failures": problems}
+    if problems:
+        verdict["original_verdict"] = verdict["verdict"]
+        verdict["verdict"] = "UNCERTAIN"
+        verdict["priority"] = None
+    return verdict

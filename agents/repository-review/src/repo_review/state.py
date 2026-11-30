@@ -341,12 +341,11 @@ class State:
                 )
             for row in db.execute("SELECT * FROM runs").fetchall():
                 run = self.decode(row)
-                if run.get("storage_status") == "exported" and run["status"] in (
-                    "completed",
-                    "incomplete",
-                    "failed",
-                    "cancelled",
-                ):
+                if (
+                    run.get("storage_status") == "exported"
+                    or run["status"] == "cancelled"
+                    and run.get("storage_status") == "pending"
+                ) and run["status"] in ("completed", "incomplete", "failed", "cancelled"):
                     run["execution_status"] = run["status"]
                     run["status"] = "storage_sync_failed"
                     db.execute(

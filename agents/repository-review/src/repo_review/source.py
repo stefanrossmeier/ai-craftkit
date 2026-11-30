@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from .config import CATEGORIES
+from .context import CODE_SUFFIXES, SourceIndex, runtime, subject_score
 from .util import ReviewError, contains_secret, digest, git, github, now
 
 EXCLUDED = (
@@ -26,18 +27,7 @@ EXCLUDED = (
     "*.age",
     "*.lock",
 )
-SUFFIXES = {".py", ".md", ".json", ".yaml", ".yml", ".toml", ".sh", ".ini", ".txt", ".cfg"}
-HINTS = {
-    "correctness": ("processing", "pipeline", "contract", "time", "window", "retrieval"),
-    "reliability": ("delivery", "storage", "retry", "pipeline", "outbox", "lease"),
-    "security": ("auth", "secret", "credential", "network", "input", "api", "config"),
-    "quality_debt": ("src/", "cli", "processing"),
-    "tests": ("test", "conftest", "check", "coverage"),
-    "architecture_spec": ("docs/", "spec", "architecture", "contract", "readme"),
-    "dependencies_operations": ("deploy", "pyproject", "docker", "backup", "requirements"),
-    "llm_integration": ("llm", "prompt", "model", "gateway", "ranking"),
-    "ci_health": (".github/workflows", "scripts/check", "pyproject", "test", "coverage"),
-}
+SUFFIXES = CODE_SUFFIXES | {".md", ".json", ".yaml", ".yml", ".toml", ".sh", ".ini", ".txt", ".cfg"}
 
 
 def snapshot(config, name):
@@ -158,66 +148,62 @@ def chunks(source):
     return result
 
 
-def build_bundles(source, limits, history=None, preferred=None):
-    """Rotate low-coverage units; always record exactly which excerpts were supplied."""
+def build_bundles(source, limits, history=None, preferred=None, index=None):
+    """Review product subjects first; attach actual callers/contracts/tests as context."""
     history = history or {}
     preferred = set(preferred or [])
-    parts = chunks(source)
+    index = index or SourceIndex(source)
     bundles = []
-    context_max = int(limits["input_chars"]) - 12000
+    context_max = int(limits["input_chars"]) * 58 // 100
     if context_max < 10000:
         raise ReviewError("Context limit too small for grounded review")
     for category in CATEGORIES:
+        eligible = {p: subject_score(p, category) for p in source["files"]}
+        eligible = {
+            p: score for p, score in eligible.items() if score is not None or p in preferred
+        }
+        if not eligible:
+            eligible = {p: 0 for p in source["files"] if runtime(p)}
+        units = [u for path in eligible for u in index.units(path)]
 
-        def rank(part, category=category):
-            key = category + ":" + digest([part["path"], part["start_line"], part["blob_sha"]])
-            score = sum(h in part["path"].lower() for h in HINTS[category])
+        def rank(unit, category=category, eligible=eligible):
+            path = unit["path"]
+            key = category + ":" + digest([path, unit["start_line"], unit["blob_sha"]])
             return (
+                0 if path in preferred else 1,
+                -(eligible[path] or 0),
                 history.get(key, 0),
-                -(10 if part["path"] in preferred else 0) - score,
-                part["path"],
-                part["start_line"],
+                path,
+                unit["start_line"],
             )
 
-        ordered = sorted(parts, key=rank)
+        ordered = sorted(units, key=rank)
         selected = set()
-        for index in range(int(limits["bundles_per_category"])):
-            excerpts, used = [], 0
-            for part in ordered:
-                key = digest([part["path"], part["start_line"], part["blob_sha"]])
-                if key in selected:
+        for bundle_index in range(int(limits["bundles_per_category"])):
+            primary, used = [], 0
+            for unit in ordered:
+                key = (unit["path"], unit["start_line"])
+                if key in selected or used + len(unit["text"]) > context_max * (
+                    0.75 if not primary else 0.45
+                ):
                     continue
-                # Extremely long lines are omitted, never silently renumbered.
-                if len(part["text"]) > context_max:
-                    continue
-                if used + len(part["text"]) > context_max:
-                    continue
-                excerpts.append(part)
-                used += len(part["text"]) + len(part["path"]) + 100
+                primary.append(unit)
                 selected.add(key)
-                if used > context_max * 0.7:
+                used += len(unit["text"]) + 150
+                if len({e["path"] for e in primary}) >= 2 or used > context_max * 0.35:
                     break
-            if not excerpts:
+            if not primary:
                 break
-            # Include a little public orientation/context, without marking it as
-            # deeply reviewed or pretending to have traversed every call path.
-            for path in ("README.md", "docs/archdoc/ARCHITECTURE.md", "pyproject.toml"):
-                if path in source["files"] and not any(e["path"] == path for e in excerpts):
-                    lines = source["files"][path]["content"].splitlines()[:80]
-                    text = "\n".join(lines)
-                    if used + len(text) < context_max:
-                        excerpts.append(
-                            {
-                                "path": path,
-                                "start_line": 1,
-                                "end_line": len(lines),
-                                "text": text,
-                                "context_only": True,
-                                "blob_sha": source["files"][path]["blob_sha"],
-                            }
-                        )
-                        used += len(text)
-            bundle = {"category": category, "index": index, "excerpts": excerpts}
+            excerpts, gaps = index.expand(primary, context_max, category=category)
+            bundle = {
+                "category": category,
+                "index": bundle_index,
+                "excerpts": excerpts,
+                "subject_paths": sorted({e["path"] for e in primary}),
+                "inventory": index.inventory({e["path"] for e in primary}),
+                "context_gaps": gaps,
+                "quality_protocol": 2,
+            }
             bundle["digest"] = digest(bundle)
             bundles.append(bundle)
     return bundles

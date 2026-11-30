@@ -28,6 +28,7 @@ DEFAULT_LIMITS = {
     "verification_batch": 4,
     "input_chars": 64000,
     "output_tokens": 6000,
+    "verifier_reasoning_tokens": 1500,
     "timeout_seconds": 180,
     "active_seconds": 10800,
     "max_attempts": 2,
@@ -91,7 +92,13 @@ class Config:
         if set(self.limits) - set(DEFAULT_LIMITS):
             raise ReviewError("Unknown limit configuration")
         for key, val in self.limits.items():
-            if isinstance(val, bool) or not isinstance(val, (int, float)) or val <= 0:
+            if (
+                isinstance(val, bool)
+                or not isinstance(val, (int, float))
+                or val < 0
+                or val == 0
+                and key != "verifier_reasoning_tokens"
+            ):
                 raise ReviewError(f"Invalid limit: {key}")
             if key != "provider_reserve_fraction" and not isinstance(val, int):
                 raise ReviewError(f"Limit must be an integer: {key}")

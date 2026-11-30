@@ -74,3 +74,32 @@ Unsupported P0 severity remains unassigned rather than being converted into P1.
 A startup test also caught termination between durable export and push receipt.
 Recovery now recognizes that checkpoint and retries only synchronization. It never
 repeats completed inference to repair publication.
+
+
+## Quality protocol v2 and readable run overviews
+
+Initial independent source inspections refuted high-severity claims despite two
+model confirmations. The problems included unrelated copied-tooling subjects,
+missing caller/validator/test context, and assumptions being treated as contracts.
+Release 0.2 therefore prioritizes product and category scope, excludes scaffold and
+shared governance helpers as default primary subjects, and does not let legacy
+untriaged findings drive every category. Explicit rechecks can still target those
+paths. Static Python imports/callers/re-exports and literal file references retrieve
+counterevidence; complete small files/definitions are preferred within true serialized
+input bounds. Inventory and context gaps prevent omitted content from proving absence.
+
+Fresh verifier contracts cite requirement and counterevidence, classify reachability
+and scope, and list unresolved assumptions. Deterministic quality gates downgrade
+unproven confirmations. Trusted operator edits are not an external-input vulnerability;
+maintenance preferences are not defects. This still does not establish model truth.
+Where the model catalog explicitly supports a reasoning token budget, verifiers can
+use a bounded budget within the existing output cap; discovery stays lightweight and
+internal reasoning is excluded from returned content. All inference remains on the
+same configured free OpenRouter roles and one-dispatch ledger boundary.
+
+Every run now gets a deterministic detailed Markdown overview, including cancelled
+queue entries without inference. Only current-quality evidence-qualified consensus
+is ranked as provisional support; legacy and disputed claims remain visible separately.
+Per-run observations drive the text so newer canonical edits do not rewrite what that
+run observed. A stable latest overview, result index and status URL make findings
+readable without reconstructing JSON. Rendering adds no model request.

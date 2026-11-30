@@ -4,6 +4,7 @@ import time
 from collections import defaultdict
 
 from . import __version__, ci, contracts, prompts, source
+from .context import SourceIndex
 from .registry import Registry, match
 from .state import BudgetExhausted, RateWait
 from .transport import ProviderFailure
@@ -157,6 +158,15 @@ class Engine:
         run.update(status="running", runtime_version=__version__)
         self.state.save_run(run)
         try:
+            if (
+                run["mode"] == "review"
+                and "source_sha" in run
+                and run.get("quality_protocol") != 2
+                and self.state.jobs(run["id"])
+            ):
+                raise ReviewError(
+                    "Review protocol changed; preserve the old report and submit a new slice"
+                )
             run["model_catalog"] = self.transport.preflight()
             self.state.record_quota(self.transport.quota())
             if run["mode"] == "smoke":
@@ -248,6 +258,7 @@ class Engine:
                 ref=self.config.repos[run["profile"]].get("ref", "main"),
             )
             run.update(
+                quality_protocol=2,
                 source_sha=snap["sha"],
                 source_manifest=snap["manifest_digest"],
                 source_omissions=snap["omitted"],
@@ -268,25 +279,36 @@ class Engine:
                 raise ReviewError("Pinned evidence no longer matches the run receipt")
         source.verify_snapshot(snap)
         ci.verify_capture(captured_ci)
+        index = SourceIndex(snap)
         jobs = self.state.jobs(run["id"], "discovery")
         if not jobs:
             history = self.state.meta("coverage:" + run["repository"]) or {}
             preferred = list(run.get("paths", []))
             for finding in self.state.findings(run["repository"]):
-                if finding["review"]["workflow_status"] not in ("dismissed", "resolved"):
+                if finding["review"].get("quality_protocol") == 2 and finding["review"][
+                    "workflow_status"
+                ] in ("accepted", "deferred"):
                     preferred.extend(e["path"] for e in finding["review"]["evidence"])
-            bundles = source.build_bundles(snap, self.config.limits, history, preferred)
+            bundles = source.build_bundles(
+                snap, self.config.limits, history, preferred, index=index
+            )
             for bundle in bundles:
                 ci_data = (
                     ci.model_context(captured_ci)
                     if bundle["category"] in ("ci_health", "tests", "dependencies_operations")
                     else None
                 )
-                contract = contracts.discovery_contract(
-                    int(self.config.limits["candidates_per_bundle"]), ci_data
-                )
-                # JSON escaping and schema overhead are included in the true bound.
+                # JSON escaping, inventory, schemas and line prefixes count toward the bound.
                 while bundle["excerpts"]:
+                    bundle["subject_paths"] = sorted(
+                        {e["path"] for e in bundle["excerpts"] if not e.get("context_only")}
+                    )
+                    bundle["digest"] = digest({k: v for k, v in bundle.items() if k != "digest"})
+                    contract = contracts.discovery_contract(
+                        int(self.config.limits["candidates_per_bundle"]),
+                        ci_data,
+                        bundle["excerpts"],
+                    )
                     messages = prompts.discovery(
                         bundle, snap, ci_data, int(self.config.limits["candidates_per_bundle"])
                     )
@@ -295,7 +317,15 @@ class Engine:
                     )
                     if len(canonical(messages)) <= self.config.limits["input_chars"]:
                         break
-                    bundle["excerpts"].pop()
+                    removed = bundle["excerpts"].pop()
+                    if len(bundle["context_gaps"]) < 20:
+                        bundle["context_gaps"].append(
+                            {
+                                "path": removed["path"],
+                                "reason": "serialized_input_bound",
+                                "role": removed.get("role", "source"),
+                            }
+                        )
                 if not bundle["excerpts"]:
                     raise ReviewError("No source excerpt fits prepared context")
                 job = self.job(
@@ -366,7 +396,13 @@ class Engine:
                 run,
                 job,
                 lambda data, j=job: contracts.grounded_verdicts(
-                    data, snap, j["excerpts"], j["candidate_ids"], captured_ci
+                    data,
+                    snap,
+                    j["excerpts"],
+                    j["candidate_ids"],
+                    captured_ci,
+                    quality=j.get("review_context"),
+                    kinds={c["id"]: c["kind"] for c in candidates},
                 ),
             )
         vote_map = defaultdict(list)
@@ -449,36 +485,20 @@ class Engine:
                 count = min(len(remaining), int(self.config.limits["verification_batch"]))
                 while count:
                     batch = remaining[:count]
-                    excerpts = []
-                    seen = set()
-                    for candidate in batch:
-                        for e in candidate["evidence"]:
-                            if e["kind"] != "source":
-                                continue
-                            start = max(1, e["start_line"] - 65)
-                            end = e["end_line"] + 65
-                            key = (e["path"], start, end)
-                            if key in seen:
-                                continue
-                            seen.add(key)
-                            lines = snap["files"][e["path"]]["content"].splitlines()
-                            excerpts.append(
-                                {
-                                    "path": e["path"],
-                                    "start_line": start,
-                                    "end_line": min(end, len(lines)),
-                                    "text": "\n".join(lines[start - 1 : end]),
-                                }
-                            )
+                    excerpts, review_context = SourceIndex(snap).for_claims(
+                        batch, int(self.config.limits["input_chars"]) // 2
+                    )
                     ci_data = (
                         ci.model_context(captured_ci, 6000)
                         if category == "ci_health" or any(c["ci_evidence_ids"] for c in batch)
                         else None
                     )
-                    contract = contracts.verification_contract(excerpts, ci_data)
+                    contract = contracts.verification_contract(excerpts, ci_data, quality=True)
                     proposed = []
                     for role in ("verifier_a", "verifier_b"):
-                        messages = prompts.verification(batch, excerpts, snap, ci_data, role)
+                        messages = prompts.verification(
+                            batch, excerpts, snap, ci_data, role, review_context
+                        )
                         messages.append(
                             {"role": "user", "content": "OUTPUT_SCHEMA: " + canonical(contract)}
                         )
@@ -492,7 +512,11 @@ class Engine:
                                 role,
                                 messages,
                                 contract,
-                                {"candidate_ids": [c["id"] for c in batch], "excerpts": excerpts},
+                                {
+                                    "candidate_ids": [c["id"] for c in batch],
+                                    "excerpts": excerpts,
+                                    "review_context": review_context,
+                                },
                             )
                         )
                     if len(proposed) == 2:

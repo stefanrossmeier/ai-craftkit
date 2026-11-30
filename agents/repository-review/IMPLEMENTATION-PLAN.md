@@ -504,6 +504,17 @@ is private instance configuration; do not expose sensitive details in public log
 
 ## 10. Implementation sequence and acceptance gates
 
+Quality follow-up: release 0.2 adds product-focused primary subjects, static
+caller/contract/test counterevidence, structured verifier requirement/reachability
+checks and deterministic rejection of unproven confirmations. The initial consensus
+labels are retained as calibration history, not treated as verified defects. Each
+run now emits a detailed ranked Markdown overview plus a stable latest view/index;
+status provides the reference. See docs/DECISIONS.md and docs/WORKFLOW.md for the
+protocol and remaining source-only limitations. Offline regression coverage is
+82 tests; deployment and bounded live-test receipts remain private. The multi-night
+precision/coverage gate and the other repositories' rollout remain open.
+
+
 Implementation status, 2026-11-30: the portable runner, all nine category packs,
 private sink, accounting, CI evidence, recovery, and Samson integration are implemented.
 60 offline tests, lint/format, packaging, skill validation, and GitHub CI pass.

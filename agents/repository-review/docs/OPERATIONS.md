@@ -131,3 +131,20 @@ do not restore only findings into an empty operational state. Recreate source ca
 from public Git, install the exact artifact/locked environment, restore credential
 references from their own backup, and verify read-only status/accounting first.
 Re-enable one worker and one schedule only after the old instance is fenced.
+
+
+## Upgrade to quality protocol v2
+
+Release 0.2 improves product scope and static counterevidence retrieval, and records
+structured requirement/reachability/assumption checks. Keep the existing state and
+private result checkout. Do not delete the ledger or reinitialize accounting. Finish
+or cancel old queued/paused inference work before changing its configuration;
+prepared pre-v2 inference jobs are not mixed into new-v2 jobs. Publication-only
+recovery remains inference-free. Retain the previous immutable release for rollback,
+and fence unfinished new-protocol work before rolling back to old execution code.
+
+Read `index.md` under the configured results prefix, or the profile's `overview.md`.
+Each run has its own overview with evidence and both reviewers' reasons, including
+when results are empty, unverified, rejected, interrupted or incomplete. `status`
+returns an overview link after local generation. Existing canonical records and
+historical reports are not automatically dismissed or reclassified by the upgrade.
