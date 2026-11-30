@@ -1,5 +1,8 @@
 # Operations
 
+For the execution flow, direct OpenRouter inference path and role-based model
+selection, see [how repository reviews run](WORKFLOW.md).
+
 ## Install the pinned artifact
 
 Build and test the project using its lockfile. Export locked runtime requirements:
