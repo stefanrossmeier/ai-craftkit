@@ -2,8 +2,11 @@
 
 import json
 import os
+import signal
+import threading
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -22,6 +25,32 @@ class ProviderFailure(ReviewError):
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+
+@contextmanager
+def request_deadline(seconds):
+    """Bound the entire HTTP exchange, including trickling keep-alive bytes."""
+    if (
+        not hasattr(signal, "setitimer")
+        or threading.current_thread() is not threading.main_thread()
+    ):
+        raise ReviewError(
+            "Bounded HTTP transport requires a POSIX main process; use the JSON adapter"
+        )
+    if signal.getitimer(signal.ITIMER_REAL)[0]:
+        raise ReviewError("An existing alarm owns this process; run the JSON adapter separately")
+    previous = signal.getsignal(signal.SIGALRM)
+
+    def expired(*_):
+        raise TimeoutError("HTTP elapsed-time deadline exceeded")
+
+    signal.signal(signal.SIGALRM, expired)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
 
 
 def credential(reference):
@@ -61,7 +90,7 @@ class OpenRouter:
             headers=headers,
         )
         try:
-            with self.opener.open(request, timeout=timeout) as response:
+            with request_deadline(timeout), self.opener.open(request, timeout=timeout) as response:
                 raw = response.read(8_000_001)
                 if len(raw) > 8_000_000:
                     raise ProviderFailure(ambiguous=True)

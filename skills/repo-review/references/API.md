@@ -130,3 +130,12 @@ bounded repair, and unresolved premises prevent both confirmation and rejection.
 Relevant HTTPX excerpts receive a small attributed, dated official-documentation
 reference distinguishing phase/chunk timeouts from total elapsed-time deadlines.
 It is packaged context, not runtime reproduction or a live browsing tool.
+
+
+HTTP exchanges have an elapsed-time deadline as well as socket inactivity timeouts,
+so provider keep-alive bytes cannot hold the worker indefinitely. Interrupted or
+timed-out inference remains counted with ambiguous outcome. The transport requires
+a POSIX main process and refuses to replace an existing alarm; other workflow hosts
+should use the process JSON adapter. Configure `timeout_seconds` for the model's
+observed latency; increasing it does not increase the request allowance. Validation
+errors identify schema field paths/constraints without echoing model-supplied values.

@@ -21,8 +21,17 @@ def schema(name):
 
 def validate(value, contract):
     validator = Draft202012Validator(contract)
-    if next(validator.iter_errors(value), None) is not None:
-        raise ReviewError("Output does not satisfy its versioned JSON contract")
+    error = next(validator.iter_errors(value), None)
+    if error is not None:
+        # Report schema-owned field paths and constraint names, never echo model values.
+        path = "/" + "/".join(str(p)[:80] for p in error.absolute_path)
+        if contains_secret(path):
+            path = "/[redacted]"
+        detail = f" at {path[:300]} ({error.validator})"
+        if error.validator == "required" and isinstance(error.instance, dict):
+            missing = sorted(set(error.validator_value) - set(error.instance))
+            detail += "; missing fields: " + ", ".join(missing)[:300]
+        raise ReviewError("Output does not satisfy its versioned JSON contract" + detail)
     if contains_secret(json.dumps(value)):
         raise ReviewError("Credential signature detected; output quarantined")
     return value

@@ -136,7 +136,7 @@ def repair(job):
             if len(canonical(selected + [path])) <= 1000:
                 selected.append(path)
         message += "Allowed anchor examples: " + canonical(selected)
-    else:
+    elif job["phase"] == "verification":
         message += (
             "CONFIRM and REJECT need actual supporting citations, including inspected "
             "counterevidence. An explicit local absence claim needs absence_scope=local_source "

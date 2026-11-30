@@ -345,3 +345,12 @@ Both discovery and verification support bounded reasoning on capable free models
 The private instance chooses model IDs per role; using a reasoning-capable discovery
 model does not require changing Samson's conversational model. Model names, actual
 request parameters, output validation and all repairs remain in each run's receipts.
+
+
+HTTP exchanges have an elapsed-time deadline as well as socket inactivity timeouts,
+so provider keep-alive bytes cannot hold the worker indefinitely. Interrupted or
+timed-out inference remains counted with ambiguous outcome. The transport requires
+a POSIX main process and refuses to replace an existing alarm; other workflow hosts
+should use the process JSON adapter. Configure `timeout_seconds` for the model's
+observed latency; increasing it does not increase the request allowance. Validation
+errors identify schema field paths/constraints without echoing model-supplied values.

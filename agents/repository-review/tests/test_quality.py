@@ -504,3 +504,48 @@ def test_scoped_repair_can_complete_with_zero_findings_without_weakening_admissi
     job = next(j for j in app.state.jobs(run["id"]) if j["category"] == "tests")
     assert job["attempts"] == 2 and job["status"] == "completed"
     assert len(app.state.calls(run["id"])) == 12
+
+
+def test_schema_error_guides_repair_without_echoing_model_values():
+    c = {"type": "object", "properties": {"state": {"enum": ["ok"]}}}
+    with pytest.raises(ReviewError) as exc:
+        contracts.validate({"state": "private-untrusted-value"}, c)
+    assert "/state (enum)" in str(exc.value)
+    assert "private-untrusted-value" not in str(exc.value)
+
+
+def test_http_deadline_bounds_the_whole_response_and_retains_ambiguity(config_data, monkeypatch):
+    import signal
+    import time
+
+    from repo_review.config import Config
+    from repo_review.transport import OpenRouter, ProviderFailure
+
+    transport = OpenRouter(Config(config_data))
+    monkeypatch.setattr("repo_review.transport.credential", lambda _: "fixture-only")
+    posts = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def read(self, size):
+            for _ in range(20):
+                time.sleep(0.01)  # repeated progress must not replenish the overall deadline
+            return b"{}"
+
+    class Opener:
+        def open(self, request, **kwargs):
+            posts.append(request)
+            return Response()
+
+    transport.opener = Opener()
+    previous = signal.getsignal(signal.SIGALRM)
+    with pytest.raises(ProviderFailure) as exc:
+        transport._request("/chat/completions", {"model": "fixture"}, timeout=0.03)
+    assert exc.value.ambiguous and len(posts) == 1
+    assert signal.getitimer(signal.ITIMER_REAL)[0] == 0
+    assert signal.getsignal(signal.SIGALRM) == previous
