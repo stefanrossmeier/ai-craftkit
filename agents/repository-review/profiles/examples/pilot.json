@@ -25,9 +25,21 @@
     "verifier_b": "nvidia/nemotron-3-ultra-550b-a55b:free"
   },
   "repositories": {
-    "daily-dash": {"repository": "stefanrossmeier/daily-dash", "ref": "main", "enabled": true},
-    "llm-gateway": {"repository": "stefanrossmeier/llm-gateway", "ref": "main", "enabled": false},
-    "ai-dash": {"repository": "stefanrossmeier/ai-dash", "ref": "main", "enabled": false}
+    "daily-dash": {
+      "repository": "stefanrossmeier/daily-dash",
+      "ref": "main",
+      "enabled": true
+    },
+    "llm-gateway": {
+      "repository": "stefanrossmeier/llm-gateway",
+      "ref": "main",
+      "enabled": false
+    },
+    "ai-dash": {
+      "repository": "stefanrossmeier/ai-dash",
+      "ref": "main",
+      "enabled": false
+    }
   },
   "limits": {
     "daily_calls": 150,
@@ -43,6 +55,7 @@
     "timeout_seconds": 180,
     "active_seconds": 10800,
     "max_attempts": 2,
-    "provider_reserve_fraction": 0.2
+    "provider_reserve_fraction": 0.2,
+    "discovery_reasoning_tokens": 1500
   }
 }

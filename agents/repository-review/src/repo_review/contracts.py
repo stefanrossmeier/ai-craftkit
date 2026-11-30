@@ -1,5 +1,6 @@
 """Strict model output contracts and grounded source evidence validation."""
 
+import ast
 import json
 from importlib.resources import files
 
@@ -68,11 +69,18 @@ def verification_contract(excerpts, ci_context=None, *, quality=False):
                 "assumptions",
                 "requirement_locations",
                 "counterevidence_locations",
+                "absence_scope",
+                "absence_scope_locations",
             ]
         )
         properties["priority"]["enum"] = ["P1", "P2", "P3", None]
     paths = sorted({e["path"] for e in excerpts})
-    for field in ("locations", "requirement_locations", "counterevidence_locations"):
+    for field in (
+        "locations",
+        "requirement_locations",
+        "counterevidence_locations",
+        "absence_scope_locations",
+    ):
         if paths:
             properties[field]["items"]["properties"]["path"]["enum"] = paths
         else:
@@ -126,6 +134,8 @@ def grounded_candidates(data, source, bundle, ci=None):
         ]
         if bundle.get("quality_protocol") == 2:
             subjects = set(bundle["subject_paths"])
+            if bundle["category"] == "tests" and candidate["kind"] == "test_gap":
+                subjects.update(bundle.get("test_subject_paths", []))
             if not any(e["path"] in subjects for e in candidate["evidence"]):
                 raise ReviewError(
                     "Candidate must concern a primary review subject, not context-only files"
@@ -158,6 +168,16 @@ def grounded_verdicts(data, source, excerpts, ids, ci=None, *, quality=None, kin
         if verdict["verdict"] == "CONFIRM" and not verdict["evidence"]:
             raise ReviewError("Confirmation requires collected source or CI evidence")
         if quality is not None:
+            if (
+                quality.get("contract_revision", 0) >= 3
+                and verdict["verdict"] in ("CONFIRM", "REJECT")
+                and not verdict.get("counterevidence_locations")
+                and not verdict.get("ci_evidence_ids")
+            ):
+                raise ReviewError(
+                    "A decisive verdict requires cited guard/caller/test counterevidence; "
+                    "supply inspected source locations or return UNCERTAIN"
+                )
             quality_verdict(
                 verdict, source, excerpts, quality, (kinds or {}).get(verdict["candidate_id"])
             )
@@ -171,6 +191,9 @@ def quality_verdict(verdict, source, excerpts, context, kind):
     ]
     verdict["counterevidence"] = [
         evidence(loc, source, excerpts) for loc in verdict.get("counterevidence_locations", [])
+    ]
+    verdict["absence_scope_evidence"] = [
+        evidence(loc, source, excerpts) for loc in verdict.get("absence_scope_locations", [])
     ]
     problems = []
     if verdict["verdict"] == "CONFIRM":
@@ -192,13 +215,60 @@ def quality_verdict(verdict, source, excerpts, context, kind):
         if basis != "ci_state" and not verdict["counterevidence"]:
             problems.append("No source guard/caller/test counterevidence was checked")
         if verdict.get("claim_scope") in ("absence_of_control", "missing_test_or_policy"):
-            if context.get("context_gaps") or not context.get("inventory", {}).get(
+            local = verdict.get("absence_scope") == "local_source"
+            if local and verdict.get("claim_scope") == "absence_of_control":
+                locations = verdict.get("absence_scope_locations", [])
+                claim_paths = {e["path"] for e in verdict["evidence"] if e["kind"] == "source"}
+                if not locations or not all(
+                    loc["path"] in claim_paths and local_scope_complete(source, loc, excerpts)
+                    for loc in locations
+                ):
+                    problems.append("Claimed local absence lacks a completely supplied scope")
+            elif local:
+                problems.append(
+                    "A local scope cannot establish repository-wide missing tests/policy"
+                )
+            elif verdict.get("absence_scope") == "external_system":
+                problems.append("External-system absence is not established by local source")
+            elif context.get("context_gaps") or not context.get("inventory", {}).get(
                 "path_list_complete"
             ):
                 problems.append("Bounded or omitted context cannot establish the claimed absence")
+    if verdict["verdict"] == "REJECT" and verdict.get("assumptions"):
+        problems.append("Rejection depends on unresolved assumptions")
     verdict["quality_gate"] = {"version": 2, "passed": not problems, "failures": problems}
     if problems:
         verdict["original_verdict"] = verdict["verdict"]
         verdict["verdict"] = "UNCERTAIN"
         verdict["priority"] = None
     return verdict
+
+
+def local_scope_complete(source, location, excerpts):
+    """Require the complete enclosing definition (or file), not arbitrary nearby lines."""
+    path = location["path"]
+    text = source["files"][path]["content"]
+    first, last = 1, len(text.splitlines())
+    if path.endswith(".py"):
+        try:
+            tree = ast.parse(text)
+            scopes = [
+                n
+                for n in ast.walk(tree)
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                and n.lineno <= location["start_line"] <= location["end_line"] <= n.end_lineno
+            ]
+            if scopes:
+                node = min(scopes, key=lambda n: n.end_lineno - n.lineno)
+                first = min([node.lineno] + [d.lineno for d in node.decorator_list])
+                last = node.end_lineno
+        except (SyntaxError, ValueError, RecursionError):
+            pass
+    covered = first
+    for excerpt in sorted(
+        (e for e in excerpts if e["path"] == path), key=lambda e: e["start_line"]
+    ):
+        if excerpt["start_line"] > covered:
+            break
+        covered = max(covered, excerpt["end_line"] + 1)
+    return covered > last

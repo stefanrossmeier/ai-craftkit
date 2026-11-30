@@ -18,7 +18,8 @@ def provenance(category):
     manifest = json.loads(text)
     return {
         "rule_pack": category,
-        "version": 2,
+        "version": 3,
+        "library_reference_sha256": digest(asset("reference-facts/httpx-timeouts.json")),
         "principles_sha256": digest(asset("prompts/review-principles.md")),
         "rule_pack_sha256": digest(asset("prompts/" + category + ".md")),
         "verification_pack_sha256": digest(asset("prompts/verification.md")),
@@ -45,6 +46,7 @@ def discovery(bundle, source, ci_context, maximum):
         "bundle": {**bundle, "excerpts": numbered(bundle["excerpts"])},
         "max_candidates": maximum,
         "ci": ci_context,
+        "library_context": library_context(bundle["excerpts"]),
         "limits": "Only supplied excerpts were inspected; no tests executed.",
     }
     return [{"role": "system", "content": system}, {"role": "user", "content": canonical(data)}]
@@ -89,6 +91,7 @@ def verification(candidates, excerpts, source, ci_context, role, review_context=
         "excerpts": numbered(excerpts),
         "ci": ci_context,
         "review_context": review_context or {},
+        "library_context": library_context(excerpts),
         "supplied_files": [
             {
                 "path": e["path"],
@@ -102,6 +105,46 @@ def verification(candidates, excerpts, source, ci_context, role, review_context=
         {"role": "system", "content": asset("prompts/verification.md")},
         {"role": "user", "content": canonical(data)},
     ]
+
+
+def library_context(excerpts):
+    if not any("httpx" in e["text"] for e in excerpts):
+        return []
+    return [json.loads(asset("reference-facts/httpx-timeouts.json"))]
+
+
+def repair(job):
+    message = (
+        "The previous response failed validation: "
+        + job.get("validation_error", "invalid output")[:400]
+        + ". Return the complete original JSON schema using supplied original line numbers. "
+        "Put CI reference_ids only in ci_evidence_ids. Do not invent fields, statuses, "
+        "requirements or code not in the supplied definitions. "
+    )
+    if job["phase"] == "discovery":
+        bundle = job["bundle"]
+        message += (
+            "Anchor each candidate in subject_paths; a test_gap in category tests may instead "
+            "cite a supplied test_subject_paths entry. Other supporting files alone are not "
+            "subjects. The full allowed paths are in the original bundle. "
+            "If you cannot support an in-scope finding, return candidates: [] with honest "
+            "coverage_notes. Missing context is not evidence of a missing implementation/test. "
+        )
+        paths = bundle["subject_paths"] + bundle.get("test_subject_paths", [])
+        selected = []
+        for path in paths:
+            if len(canonical(selected + [path])) <= 1000:
+                selected.append(path)
+        message += "Allowed anchor examples: " + canonical(selected)
+    else:
+        message += (
+            "CONFIRM and REJECT need actual supporting citations, including inspected "
+            "counterevidence. An explicit local absence claim needs absence_scope=local_source "
+            "and absence_scope_locations covering the supplied function/file; broader claims "
+            "need complete relevant evidence. If evidence is insufficient return UNCERTAIN, "
+            "null priority and explain the unresolved fact. Do not force a decisive verdict."
+        )
+    return message
 
 
 def numbered(excerpts):

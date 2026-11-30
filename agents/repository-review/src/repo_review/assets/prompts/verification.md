@@ -33,10 +33,25 @@ A source function may supply both when it contains the relevant contract and gua
 Classify claim_scope honestly: present_behavior, absence_of_control, or missing_test_or_policy.
 Record every needed unproven premise in assumptions. CONFIRM requires assumptions: []. If a caller,
 configuration, runtime authority or expected check is not established, return UNCERTAIN or REJECT.
-A truncated inventory or context_gaps does not establish absence. An explicit documented rule that
+A truncated inventory does not establish repository-wide absence. An explicit documented rule that
 is already enforced is counterevidence; lack of an extra redundant guard is not a defect.
 For security_vulnerability require reachable untrusted external input and a demonstrated trust-boundary
 violation. Trusted operator edits alone are not such a boundary. Otherwise classify as hardening
 only when a real maintenance risk is evidenced. P0 is not an available source-review priority.
 For CI, compare the actual inspected head SHA; historical failures or unavailable log output do not
 prove current failure, flakiness, missing emitted diagnostics or missing lockfiles.
+
+Evidence contract revision 3: always return absence_scope and absence_scope_locations.
+Use not_applicable and [] for present behavior. For absence_of_control strictly within an
+enclosing supplied definition/file, use local_source and cite that scope in absence_scope_locations.
+The runner must have its complete body; unrelated omitted files do not refute a strictly local
+claim. Do not use local_source to assert missing repository-wide tests, policies or caller guards.
+Use repository for whole-repository absence and external_system for facts about an unavailable
+external service; incomplete evidence cannot confirm those claims. Explain the exact scope in reason.
+CONFIRM and REJECT both require counterevidence_locations (or typed CI evidence), even when the
+relevant guard, caller or test is in the same function as the claim. Never leave citations empty
+while mentioning inspected callers in prose. Use UNCERTAIN for missing evidence, not an invented
+decisive verdict. Both confirmation and rejection require no unresolved assumptions.
+Read supplied library_context before reasoning about dependency behavior. Rejecting a deadline claim
+by multiplying retries by an HTTPX scalar timeout is invalid: those are phase/chunk timeouts,
+not an absolute request deadline. Distinguish a documented bound from a reproduced production incident.

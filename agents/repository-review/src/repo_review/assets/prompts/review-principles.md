@@ -13,5 +13,10 @@ SHA-conditional operations do not require transaction-like rollback merely becau
 API calls. Inspect actual guards instead of suggesting generic hardening as a security vulnerability.
 Report maintenance/test gaps only when a specific evidenced risk warrants a change, not for generic
 coverage targets, style preferences, absent context, or speculative future changes.
-Every candidate must cite a primary subject, provide a concrete trigger and supported impact, and
+Every candidate must cite a primary subject; a test_gap in category tests may instead cite
+one of the explicitly listed test_subject_paths. Other supporting tests remain counterevidence.
+Provide a concrete trigger and supported impact, and
 explain why visible defenses do not handle it. Do not force one finding per category.
+Use supplied library_context to check dependency semantics. A scalar HTTP timeout is not
+automatically a total wall-clock deadline. Do not invent fields or status values absent from
+the supplied data contracts, or assume a missing excerpt means a missing test.

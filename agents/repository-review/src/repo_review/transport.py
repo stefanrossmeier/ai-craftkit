@@ -123,10 +123,17 @@ class OpenRouter:
         }
         if "reasoning" in supported:
             body["reasoning"] = {"enabled": False}
-            budget = int(self.config.limits["verifier_reasoning_tokens"])
+            properties = contract.get("properties", {})
+            budget = int(
+                self.config.limits[
+                    "verifier_reasoning_tokens"
+                    if "verdicts" in properties
+                    else "discovery_reasoning_tokens"
+                ]
+            )
             if (
                 not smoke
-                and "verdicts" in contract.get("properties", {})
+                and ("verdicts" in properties or "candidates" in properties)
                 and budget
                 and self.catalog[model].get("reasoning", {}).get("supports_max_tokens") is True
             ):

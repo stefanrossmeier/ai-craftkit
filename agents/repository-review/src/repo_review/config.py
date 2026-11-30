@@ -29,6 +29,7 @@ DEFAULT_LIMITS = {
     "input_chars": 64000,
     "output_tokens": 6000,
     "verifier_reasoning_tokens": 1500,
+    "discovery_reasoning_tokens": 1500,
     "timeout_seconds": 180,
     "active_seconds": 10800,
     "max_attempts": 2,
@@ -97,7 +98,7 @@ class Config:
                 or not isinstance(val, (int, float))
                 or val < 0
                 or val == 0
-                and key != "verifier_reasoning_tokens"
+                and key not in ("verifier_reasoning_tokens", "discovery_reasoning_tokens")
             ):
                 raise ReviewError(f"Invalid limit: {key}")
             if key != "provider_reserve_fraction" and not isinstance(val, int):

@@ -65,17 +65,9 @@ class Engine:
             if job.get("repair"):
                 # Re-send public context and the contract, never private history
                 # or an unsafe previous output.
-                messages.append(
-                    {
-                        "role": "user",
-                        "content": "Previous output failed validation. Return the JSON contract, "
-                        "with original line ranges from supplied source only. "
-                        + "Validation error: "
-                        + job.get("validation_error", "invalid output")
-                        + ". Put captured CI reference_ids in ci_evidence_ids; "
-                        + "locations is exclusively for actual supplied source paths.",
-                    }
-                )
+                messages.append({"role": "user", "content": prompts.repair(job)})
+            if len(canonical(messages)) > self.config.limits["input_chars"]:
+                raise ReviewError("Repair context exceeds configured input bound")
             try:
                 result = self.transport.complete(
                     model, messages, job["contract"], smoke=job["phase"] == "smoke"
@@ -167,6 +159,12 @@ class Engine:
                 raise ReviewError(
                     "Review protocol changed; preserve the old report and submit a new slice"
                 )
+            if (
+                run["mode"] == "review"
+                and self.state.jobs(run["id"])
+                and run.get("review_contract_revision") != 3
+            ):
+                raise ReviewError("Review evidence contract changed; submit a new slice")
             run["model_catalog"] = self.transport.preflight()
             self.state.record_quota(self.transport.quota())
             if run["mode"] == "smoke":
@@ -249,6 +247,7 @@ class Engine:
         )
 
     def review(self, run):
+        run["review_contract_revision"] = 3
         if "source_sha" not in run:
             snap = source.snapshot(self.config, run["profile"])
             captured_ci = ci.collect(
@@ -294,7 +293,9 @@ class Engine:
             )
             for bundle in bundles:
                 ci_data = (
-                    ci.model_context(captured_ci)
+                    ci.model_context(
+                        captured_ci, 2500 if bundle["category"] != "ci_health" else 12000
+                    )
                     if bundle["category"] in ("ci_health", "tests", "dependencies_operations")
                     else None
                 )
@@ -303,6 +304,10 @@ class Engine:
                     bundle["subject_paths"] = sorted(
                         {e["path"] for e in bundle["excerpts"] if not e.get("context_only")}
                     )
+                    present = {e["path"] for e in bundle["excerpts"]}
+                    bundle["test_subject_paths"] = [
+                        p for p in bundle.get("test_subject_paths", []) if p in present
+                    ]
                     bundle["digest"] = digest({k: v for k, v in bundle.items() if k != "digest"})
                     contract = contracts.discovery_contract(
                         int(self.config.limits["candidates_per_bundle"]),
@@ -315,7 +320,7 @@ class Engine:
                     messages.append(
                         {"role": "user", "content": "OUTPUT_SCHEMA: " + canonical(contract)}
                     )
-                    if len(canonical(messages)) <= self.config.limits["input_chars"]:
+                    if len(canonical(messages)) <= self.config.limits["input_chars"] - 2500:
                         break
                     removed = bundle["excerpts"].pop()
                     if len(bundle["context_gaps"]) < 20:
@@ -502,7 +507,7 @@ class Engine:
                         messages.append(
                             {"role": "user", "content": "OUTPUT_SCHEMA: " + canonical(contract)}
                         )
-                        if len(canonical(messages)) > self.config.limits["input_chars"]:
+                        if len(canonical(messages)) > self.config.limits["input_chars"] - 2500:
                             break
                         proposed.append(
                             self.job(

@@ -750,3 +750,16 @@ measurements of this system.
 - [Hermes skills](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills)
   and [provider/fallback behavior](https://hermes-agent.nousresearch.com/docs/user-guide/features/fallback-providers):
   integration references; deployed Samson compatibility must be verified.
+
+
+### Evidence contract revision 3
+
+Align test-gap anchors with directly related supplied tests; prioritize import-linked
+tests and contracts over broad filename matches. Use explicit, bounded repair and
+retain incomplete status after exhausted invalid output. Check local absence against
+a complete enclosing definition while retaining repository-wide evidence requirements.
+Require counterevidence and no unresolved premises for decisive verdicts in either
+direction. Supply attributed HTTPX semantics and configurable discovery reasoning
+on capable free models. Validate recorded-input preparation and regressions before
+a fresh Hermes-launched run, then report verified high-ranking results through the
+owner's configured private Hermes destination. Keep operational receipts private.
