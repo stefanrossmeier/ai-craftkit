@@ -69,3 +69,8 @@ Version 0.3 adds directly related test anchors, relationship-based test/contract
 selection, scoped absence checks and explicit repair guidance. Discovery and
 verification can each use a configurable bounded reasoning budget on capable free
 models. See [the workflow](docs/WORKFLOW.md#evidence-contract-revision-3).
+
+Optional inference-free completion notifications and per-repository nightly triggers
+are described in [operations](docs/OPERATIONS.md#staggered-repository-schedules-and-completion-notifications).
+Native Hermes schedules can stagger enabled profiles while preserving one worker,
+one call ledger and the configured private results sink.

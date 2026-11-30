@@ -763,3 +763,13 @@ direction. Supply attributed HTTPX semantics and configurable discovery reasonin
 on capable free models. Validate recorded-input preparation and regressions before
 a fresh Hermes-launched run, then report verified high-ranking results through the
 owner's configured private Hermes destination. Keep operational receipts private.
+
+### Owner-authorized multi-repository scheduling
+
+Provide per-repository idempotent native Hermes triggers and a deterministic
+completion monitor. Stagger configured profiles based on observed duration, retain
+one sequential worker and a shared budget sufficient for bounded retries, and
+publish all result/notification receipts privately. Notify only explicitly authorized
+chats after results are persisted, with high-ranked fresh findings or an explicit
+none-verified statement. Preserve distinct incomplete/provider/budget/sync failures,
+bounded recovery wakes, durable delivery attempts and existing ledger history.

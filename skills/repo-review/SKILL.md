@@ -56,3 +56,10 @@ reset accounting, or create GitHub issues. This role never fixes target source o
 CI, reruns Actions, deploys applications, or sends stored private reports to models.
 Quota/provider pauses and synchronization failures are meaningful results to explain,
 not instructions to retry indefinitely. A status request uses no review inference.
+
+For staggered schedules, the native per-repository jobs use `scripts/nightly.py`
+and completion monitoring uses `scripts/notify.py` with the installed review Python.
+These are operator-configured no-agent jobs, separate from interactive chat. Do not
+create a duplicate campaign schedule. Completion notifications go only to the
+explicit private destination authorized in the instance's notification settings;
+never infer permission for a new platform/chat from a request for local feedback.

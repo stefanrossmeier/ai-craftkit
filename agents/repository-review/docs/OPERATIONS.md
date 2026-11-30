@@ -54,7 +54,8 @@ creation provenance with the host backup registry if present. The skill reads th
 JSON interface; it does not replace the model, edit SOUL, or become a global policy.
 Verify launch, status, existing-finding search, budget and resume through Samson.
 
-Create exactly one native Hermes **script-only/no-agent** nightly job, initially
+For the initial single-repository pilot, create one native Hermes
+**script-only/no-agent** nightly job, initially
 01:30 Europe/Berlin. Its script calls `campaign` through the wrapper and returns
 quickly. Keep delivery local during the pilot; findings/results live in the private
 sink and are available through Samson. No extra model is used by the trigger.
@@ -148,3 +149,72 @@ Each run has its own overview with evidence and both reviewers' reasons, includi
 when results are empty, unverified, rejected, interrupted or incomplete. `status`
 returns an overview link after local generation. Existing canonical records and
 historical reports are not automatically dismissed or reclassified by the upgrade.
+
+## Staggered repository schedules and completion notifications
+
+After the owner explicitly enables additional repository profiles, create one native
+Hermes **no-agent** trigger per repository. Use the skill's `scripts/nightly.py` with `--repository <profile>` and
+`--timezone <zone>` through a small instance-owned wrapper
+under `~/.hermes/scripts/`. The wrapper submits `nightly:YYYY-MM-DD`; repeated
+invocations are idempotent for that repository/date. Replace the old campaign job
+rather than leaving both schedules active. Leave trigger delivery local so queue
+acknowledgements do not appear as completed reviews in chat.
+
+Choose spacing from observed durations, with headroom. The authoritative worker
+remains sequential: when a review exceeds its slot, later submissions wait in its
+queue. A schedule is a start request, not a promise of completion by the next slot.
+For three profiles with one bundle/category and one candidate/bundle, nine discovery
+and eighteen verifier jobs use at most 54 attempts per profile at the two-attempt
+bound. A shared daily cap of 200 covers the 162-attempt scenario while preserving
+provider-reserve admission. Different depth or category counts require recalculation.
+Never reset the ledger to enable rollout or bypass provider exhaustion.
+
+Install the skill's `scripts/notify.py` under the Hermes scripts directory and run
+it every five minutes with `--no-agent --deliver local` and the **installed review
+venv's Python interpreter**. The script invokes `repo_review.notifications`; it
+reads a separate private `~/.config/repo-review/notifications.json`:
+
+```json
+{
+  "schema_version": 1,
+  "enabled": true,
+  "target": "telegram:123456789",
+  "hermes": "/absolute/path/to/hermes",
+  "not_before": "2027-01-01T00:00:00+00:00",
+  "max_attempts": 3,
+  "retry_seconds": 300,
+  "max_recovery_wakes": 3
+}
+```
+
+The chat ID and activation timestamp are illustrative; set the explicitly authorized
+private destination and first intended night. This prevents delivery of historical
+acceptance/pilot runs. Only nightly review runs are eligible. Complete results are
+sent after their private Git push (or filesystem persistence), with P1/P2 candidates
+only when both fresh quality-gated votes support them. Otherwise the message says
+that no high-ranking findings were verified. Counts, request allowance, unknown
+costs and the per-run overview link remain visible. Incomplete/paused/sync failures
+are distinct; absence of high-ranking findings never clears omitted source.
+
+The monitor can wake a due provider retry or publication recovery at most three
+times per run, respecting captured retry deadlines. Engine attempt limits, immutable
+configuration and call admission remain authoritative. Budget pauses are reported
+rather than bypassed. Triggers and notification/recovery control use no model calls.
+
+Delivery uses `hermes send` with a file and an explicit destination. A successful,
+non-skipped acknowledgement is required. A separate durable outbox records attempts
+before sending, deduplicates unchanged run states and supersedes stale pending
+alerts. Failed/ambiguous delivery gets at most three attempts; a crash between send
+and acknowledgement can cause a duplicate, since Telegram has no client idempotency
+key. Delivery failures remain in the private outbox/Hermes history. Preserve the
+notification database during upgrades; published notification JSON provides recovery
+records, not permission to resend acknowledged messages blindly. Model text cannot
+request file attachments. Receipt publication shares the worker lock and defers
+while inference/export is active. Exported receipts live under `notifications/`
+in the configured private result prefix.
+
+Keep all instance wrappers, chat IDs, cron IDs and deployment receipts outside the
+public repository. Verify the three future fire times, the notification interpreter,
+privacy of the sink and an authorized delivery acknowledgement before declaring the
+schedule active. Test submission wrappers with a fake adapter so verification does
+not start a review before the intended first slot.
