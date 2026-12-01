@@ -130,23 +130,38 @@ def collect(repo, sha, limits, ref="main"):
     return result
 
 
-def model_context(ci, max_chars=12000):
+def model_context(ci, max_chars=12000, *, required_ids=()):
+    protected = set(required_ids)
     value = {
         "inspected_sha": ci["inspected_sha"],
         "collected_at": ci["collected_at"],
         "errors": ci["errors"],
         "truncated": ci["truncated"],
-        "evidence": {k: [dict(row) for row in v[:8]] for k, v in ci["evidence"].items()},
+        "evidence": {
+            k: [dict(row) for i, row in enumerate(v) if i < 8 or reference_id(k, row) in protected]
+            for k, v in ci["evidence"].items()
+        },
         "observations": ci.get("observations", [])[:20],
     }
-    # Keep valid JSON and explicitly declare omitted detail; never truncate JSON text.
+    value["truncated"] = list(value["truncated"])
+    for kind, rows in ci["evidence"].items():
+        if len(value["evidence"][kind]) < len(rows) and kind not in value["truncated"]:
+            value["truncated"].append(kind)
+    # Keep cited records even when their full data exceeds the nominal CI slice;
+    # complete serialized verifier prompts are budgeted separately by the engine.
     while len(canonical(value)) > max_chars:
-        largest = max(value["evidence"], key=lambda k: len(canonical(value["evidence"][k])))
-        if not value["evidence"][largest]:
+        removable = [
+            (len(canonical(row)), kind, i)
+            for kind, rows in value["evidence"].items()
+            for i, row in enumerate(rows)
+            if reference_id(kind, row) not in protected
+        ]
+        if not removable:
             break
-        value["evidence"][largest].pop()
-        if largest not in value["truncated"]:
-            value["truncated"] = [*value["truncated"], largest]
+        _, kind, index = max(removable)
+        value["evidence"][kind].pop(index)
+        if kind not in value["truncated"]:
+            value["truncated"].append(kind)
     for kind, rows in value["evidence"].items():
         for row in rows:
             reference = reference_id(kind, row)

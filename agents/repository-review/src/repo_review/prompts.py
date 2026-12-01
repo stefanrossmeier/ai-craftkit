@@ -137,7 +137,16 @@ def repair(job):
                 selected.append(path)
         message += "Allowed anchor examples: " + canonical(selected)
     elif job["phase"] == "verification":
+        ids = job["candidate_ids"]
+        allowed_ci = job["contract"]["properties"]["verdicts"]["items"]["properties"][
+            "ci_evidence_ids"
+        ]["items"].get("enum", [])
         message += (
+            "Return EXACTLY ONE verdict for each candidate ID, with no duplicates: "
+            + canonical(ids)
+            + ". Allowed CI reference IDs (finder allegations are not authority): "
+            + canonical(allowed_ci)
+            + ". "
             "CONFIRM and REJECT need actual supporting citations, including inspected "
             "counterevidence. An explicit local absence claim needs absence_scope=local_source "
             "and absence_scope_locations covering the supplied function/file; broader claims "
