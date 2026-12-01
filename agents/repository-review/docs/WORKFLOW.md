@@ -366,3 +366,17 @@ Hermes only to an explicitly configured/authorized Telegram destination. It rema
 quiet for ordinary queued/running work and unchanged results, reports failures and
 missing evidence, and makes no controller inference request. See the
 [deployment and recovery details](OPERATIONS.md#staggered-repository-schedules-and-completion-notifications).
+
+### Verification context and repair safeguards
+
+Verification budgets the complete serialized prompts for both roles, including
+numbered source, CI, inventory and schema, and reserves 2,500 characters for repair.
+Uncited supporting units can be omitted with explicit context gaps; cited source
+is retained. Cited CI records are protected even when older than the recent-eight
+CI slice; uncited records can be omitted and the omission is declared. The schema
+limits verdict count to the supplied claims and permits only their candidate IDs
+and the actually supplied CI IDs. Semantic grounding still rejects duplicate IDs,
+unavailable references, unsupported requirements and missing counterevidence.
+Repairs restate exact IDs and may honestly return UNCERTAIN. Existing paired
+verifier jobs are reused on resume; prompt updates do not reset attempts or create
+new votes for an already prepared pair. Exhausted invalid replies stay incomplete.

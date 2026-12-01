@@ -66,9 +66,14 @@ def discovery_contract(maximum, ci_context=None, excerpts=None):
     return contract
 
 
-def verification_contract(excerpts, ci_context=None, *, quality=False):
+def verification_contract(excerpts, ci_context=None, *, quality=False, candidate_ids=None):
     contract = schema("verification")
     properties = contract["properties"]["verdicts"]["items"]["properties"]
+    if candidate_ids is not None:
+        contract["properties"]["verdicts"].update(
+            minItems=len(candidate_ids), maxItems=len(candidate_ids)
+        )
+        properties["candidate_id"]["enum"] = list(candidate_ids)
     if quality:
         contract["properties"]["verdicts"]["items"]["required"].extend(
             [

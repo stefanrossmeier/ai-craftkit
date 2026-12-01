@@ -55,3 +55,11 @@ decisive verdict. Both confirmation and rejection require no unresolved assumpti
 Read supplied library_context before reasoning about dependency behavior. Rejecting a deadline claim
 by multiplying retries by an HTTPX scalar timeout is invalid: those are phase/chunk timeouts,
 not an absolute request deadline. Distinguish a documented bound from a reproduced production incident.
+
+Return exactly one verdict per supplied candidate ID, with no duplicates. Use only
+CI IDs permitted by OUTPUT_SCHEMA and present in the supplied CI evidence. If a
+claimed CI reference is unavailable, state that gap and use UNCERTAIN rather than
+copying the alleged ID. If source already implements a control alleged to be
+missing, REJECT with citations to that counterevidence; do not CONFIRM merely
+because you found working functionality. For an unsupported decisive answer,
+return a valid UNCERTAIN verdict with null priority and the unresolved fact.

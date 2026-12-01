@@ -481,10 +481,18 @@ class Engine:
         )
 
     def prepare_verifiers(self, run, candidates, snap, captured_ci):
-        existing = {j["id"] for j in self.state.jobs(run["id"], "verification")}
+        prepared = self.state.jobs(run["id"], "verification")
+        existing = {j["id"] for j in prepared}
+        roles = defaultdict(set)
+        for job in prepared:
+            for candidate_id in job["candidate_ids"]:
+                roles[candidate_id].add(job["role"])
         grouped = defaultdict(list)
         for candidate in candidates:
-            grouped[candidate["category"]].append(candidate)
+            # A resume uses the original pinned jobs even after prompt tooling
+            # changes; completed attempts must never acquire duplicate votes.
+            if roles[candidate["id"]] != {"verifier_a", "verifier_b"}:
+                grouped[candidate["category"]].append(candidate)
         for category, remaining in grouped.items():
             while remaining:
                 count = min(len(remaining), int(self.config.limits["verification_batch"]))
@@ -494,7 +502,13 @@ class Engine:
                         batch, int(self.config.limits["input_chars"]) // 2
                     )
                     ci_data = (
-                        ci.model_context(captured_ci, 6000)
+                        ci.model_context(
+                            captured_ci,
+                            6000,
+                            required_ids={
+                                reference for c in batch for reference in c["ci_evidence_ids"]
+                            },
+                        )
                         if category == "ci_health" or any(c["ci_evidence_ids"] for c in batch)
                         else None
                     )
@@ -502,7 +516,9 @@ class Engine:
                     # inventory, numbered text and the schema all add overhead.
                     # Trim supporting units only, rebuilding both prompts and schema.
                     while True:
-                        contract = contracts.verification_contract(excerpts, ci_data, quality=True)
+                        contract = contracts.verification_contract(
+                            excerpts, ci_data, quality=True, candidate_ids=[c["id"] for c in batch]
+                        )
                         proposed = []
                         for role in ("verifier_a", "verifier_b"):
                             messages = prompts.verification(
