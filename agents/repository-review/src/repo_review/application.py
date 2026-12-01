@@ -280,7 +280,20 @@ class Application:
             return {"runs": runs, "worker": wake}
         if operation == "resume":
             run = self.state.run(request["run_id"])
-            if run["status"] not in (
+            recoverable_preparation = (
+                run["status"] == "failed"
+                and run.get("quality_protocol") == 2
+                and run.get("review_contract_revision") == 3
+                and run["config_digest"] == self.config.fingerprint
+                and (run.get("errors") or [{}])[-1].get("message")
+                == "Candidate verification context exceeds input bound"
+                and not any(
+                    c["job_id"] in {j["id"] for j in self.state.jobs(run["id"], "verification")}
+                    for c in self.state.calls(run["id"])
+                )
+                and all(j["status"] == "completed" for j in self.state.jobs(run["id"], "discovery"))
+            )
+            if not recoverable_preparation and run["status"] not in (
                 "paused_retry",
                 "paused_budget",
                 "storage_sync_failed",
@@ -289,6 +302,14 @@ class Application:
                 raise ReviewError(
                     "Only paused/queued or unsynchronized runs can resume; "
                     "submit a new slice otherwise"
+                )
+            if recoverable_preparation:
+                run.setdefault("recoveries", []).append(
+                    {
+                        "at": now(),
+                        "reason": "verification_context_preparation_fix",
+                        "preserved_calls": len(self.state.calls(run["id"])),
+                    }
                 )
             if run["status"] == "storage_sync_failed":
                 run["retry_sync"] = True

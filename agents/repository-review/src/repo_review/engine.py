@@ -498,31 +498,65 @@ class Engine:
                         if category == "ci_health" or any(c["ci_evidence_ids"] for c in batch)
                         else None
                     )
-                    contract = contracts.verification_contract(excerpts, ci_data, quality=True)
-                    proposed = []
-                    for role in ("verifier_a", "verifier_b"):
-                        messages = prompts.verification(
-                            batch, excerpts, snap, ci_data, role, review_context
-                        )
-                        messages.append(
-                            {"role": "user", "content": "OUTPUT_SCHEMA: " + canonical(contract)}
-                        )
-                        if len(canonical(messages)) > self.config.limits["input_chars"] - 2500:
-                            break
-                        proposed.append(
-                            self.job(
-                                run,
-                                "verification",
-                                category,
-                                role,
-                                messages,
-                                contract,
-                                {
-                                    "candidate_ids": [c["id"] for c in batch],
-                                    "excerpts": excerpts,
-                                    "review_context": review_context,
-                                },
+                    # Source retrieval alone cannot budget the serialized prompt: CI,
+                    # inventory, numbered text and the schema all add overhead.
+                    # Trim supporting units only, rebuilding both prompts and schema.
+                    while True:
+                        contract = contracts.verification_contract(excerpts, ci_data, quality=True)
+                        proposed = []
+                        for role in ("verifier_a", "verifier_b"):
+                            messages = prompts.verification(
+                                batch, excerpts, snap, ci_data, role, review_context
                             )
+                            messages.append(
+                                {"role": "user", "content": "OUTPUT_SCHEMA: " + canonical(contract)}
+                            )
+                            if len(canonical(messages)) > self.config.limits["input_chars"] - 2500:
+                                break
+                            proposed.append(
+                                self.job(
+                                    run,
+                                    "verification",
+                                    category,
+                                    role,
+                                    messages,
+                                    contract,
+                                    {
+                                        "candidate_ids": [c["id"] for c in batch],
+                                        "excerpts": list(excerpts),
+                                        "review_context": review_context,
+                                    },
+                                )
+                            )
+                        if len(proposed) == 2:
+                            break
+                        optional = next(
+                            (
+                                i
+                                for i in reversed(range(len(excerpts)))
+                                if excerpts[i].get("context_only")
+                                and not any(
+                                    e["kind"] == "source"
+                                    and e["path"] == excerpts[i]["path"]
+                                    and e["start_line"] <= excerpts[i]["end_line"]
+                                    and e["end_line"] >= excerpts[i]["start_line"]
+                                    for c in batch
+                                    for e in c["evidence"]
+                                )
+                            ),
+                            None,
+                        )
+                        if optional is None:
+                            break  # Split the batch; never discard a claim's cited evidence.
+                        omitted = excerpts.pop(optional)
+                        review_context["context_gaps"].append(
+                            {
+                                "path": omitted["path"],
+                                "role": omitted["role"],
+                                "start_line": omitted["start_line"],
+                                "end_line": omitted["end_line"],
+                                "reason": "serialized_verification_input_bound",
+                            }
                         )
                     if len(proposed) == 2:
                         for job in proposed:

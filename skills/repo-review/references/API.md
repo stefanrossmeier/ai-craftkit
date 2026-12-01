@@ -139,3 +139,15 @@ a POSIX main process and refuses to replace an existing alarm; other workflow ho
 should use the process JSON adapter. Configure `timeout_seconds` for the model's
 observed latency; increasing it does not increase the request allowance. Validation
 errors identify schema field paths/constraints without echoing model-supplied values.
+
+### Recovery after verification-context preparation failure
+
+After installing the context-budget fix, `resume` also accepts a failed revision-3
+review whose last error is `Candidate verification context exceeds input bound`,
+with unchanged configuration, completed discovery and no verification dispatches.
+It preserves pinned source/CI, completed jobs, attempts, all ledger entries and
+prior errors, and records a recovery entry. Other failed runs need a new slice.
+Verification budgets the complete serialized prompts for both roles, reserves
+2,500 characters for repair, and removes only uncited supporting excerpts while
+recording explicit context gaps and rebuilding the output schema. Cited source is
+never removed to make a prompt fit. Oversized claim batches are split.
