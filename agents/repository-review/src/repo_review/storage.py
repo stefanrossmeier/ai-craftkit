@@ -1,5 +1,6 @@
 """Private result export and Git synchronization, independent of inference."""
 
+import time
 from urllib.parse import quote
 
 from .contracts import schema, validate
@@ -16,7 +17,15 @@ class Results:
     def private(self):
         if self.config.storage["kind"] == "git":
             repo = self.config.storage["repository"]
-            if github(repo).get("private") is not True:
+            for attempt in range(3):
+                try:
+                    visibility = github(repo, timeout=20)
+                    break
+                except ReviewError:
+                    if attempt == 2:
+                        raise
+                    time.sleep(2**attempt)
+            if visibility.get("private") is not True:
                 raise ReviewError("Result destination is not verified private; publication refused")
             if self.path.exists():
                 remote = git(self.path, "remote", "get-url", "origin")

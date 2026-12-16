@@ -32,8 +32,27 @@ def provenance(category):
 
 
 def discovery(bundle, source, ci_context, maximum):
+    scope = ""
+    if bundle.get("quality_protocol") == 2:
+        scope = (
+            "PRIMARY REVIEW SUBJECTS: " + canonical(bundle["subject_paths"]) + ".\n"
+            "Every candidate must identify a defect in these subjects and cite at least one "
+            "of them. Supporting files are evidence, not additional review subjects. "
+            "Do not add an unrelated subject citation to make a supporting-file claim pass. "
+        )
+        if bundle["category"] == "tests":
+            scope += (
+                "A test_gap may instead cite one of these test subjects: "
+                + canonical(bundle.get("test_subject_paths", []))
+                + ". "
+            )
+        scope += (
+            "If no supported in-scope finding exists, return candidates: [] and explain "
+            "the reviewed scope in coverage_notes. This is a successful review.\n\n"
+        )
     system = (
-        asset("prompts/review-principles.md")
+        scope
+        + asset("prompts/review-principles.md")
         + "\n\n"
         + asset("prompts/" + bundle["category"] + ".md")
     )
