@@ -27,7 +27,7 @@ outside the results checkout. Keep one authoritative worker for that ledger/sink
 
 The private Git sink must already have its branch and be writable through gh/Git.
 The runner verifies privacy before publishing, adds only its configured prefix,
-never force-pushes, and preserves conflicts for the operator. An existing dirty
+never force-pushes, and preserves conflicts for the operator. The GitHub visibility read has three attempts, each limited to 20 seconds, with 1 and 2 second delays; a confirmed public destination still fails immediately. An existing dirty
 checkout is not overwritten. No result publication to public repositories is allowed.
 
 Initial limits are 150 calls/day and/run, 10 dispatches/minute, 3 hours of active

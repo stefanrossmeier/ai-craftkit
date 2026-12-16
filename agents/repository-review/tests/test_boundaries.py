@@ -13,7 +13,7 @@ from repo_review.util import ReviewError, command, git
 
 def test_publication_refuses_public_result_repository(app, monkeypatch):
     app.config.storage.update(kind="git", repository="example/results")
-    monkeypatch.setattr("repo_review.storage.github", lambda *_: {"private": False})
+    monkeypatch.setattr("repo_review.storage.github", lambda *_, **kw: {"private": False})
     with pytest.raises(ReviewError):
         app.results.private()
     assert app.state.calls() == []
