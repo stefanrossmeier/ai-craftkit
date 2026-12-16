@@ -1,7 +1,8 @@
-name: Conrad GitHub governance
+name: Pull request policy
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, edited, labeled, unlabeled, ready_for_review]
+  workflow_run:
+    workflows: [Pull request policy tests]
+    types: [completed]
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,11 +10,11 @@ permissions:
   statuses: write
   checks: read
 concurrency:
-  group: conrad-governance
+  group: github-pr-policy
   cancel-in-progress: false
 jobs:
   governance:
-    name: Conrad governance
+    name: Pull request policy
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -21,13 +22,12 @@ jobs:
       MERGE_ENABLED: 'false'
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      # This code comes from the trusted default branch. No checkout, PR imports,
-      # shell interpolation of PR data, or execution of fragment content.
-      - name: Label, validate, and conditionally merge
+      # Trusted default-branch code only. PR artifacts, caches and code are not loaded.
+      - name: Apply pull request metadata and policy
         shell: python
         run: |
           """Trusted-base GitHub PR governance. Never checks out or executes PR code."""
-          
+
           import base64
           import json
           import os
@@ -35,7 +35,7 @@ jobs:
           from pathlib import PurePosixPath
           from urllib.error import HTTPError
           from urllib.request import Request, urlopen
-          
+
           LABEL = "ai-generated"
           DIRECTORIES = {"repositories", "articles", "papers", "social-posts", "videos", "other"}
           REQUIRED_KEYS = {
@@ -48,8 +48,8 @@ jobs:
               "tags",
               "use_cases",
           }
-          
-          
+
+
           def valid_path(path):
               parts = PurePosixPath(path).parts
               return (
@@ -58,8 +58,8 @@ jobs:
                   and parts[1] in DIRECTORIES
                   and re.fullmatch(r"[a-z0-9][a-z0-9-]*\.md", parts[2]) is not None
               )
-          
-          
+
+
           def validate_files(files):
               if not files:
                   return False
@@ -67,8 +67,8 @@ jobs:
                   f.get("status") == "added" and not f.get("previous_filename") and valid_path(f["filename"])
                   for f in files
               )
-          
-          
+
+
           def validate_fragment(text):
               # Structural research-fragment check; no YAML constructors or code execution.
               if not text.startswith("---\n") or "\n---\n" not in text[4:]:
@@ -83,13 +83,13 @@ jobs:
                       for h in ("## What it is", "## Why it is interesting", "## Practical applications")
                   )
               )
-          
-          
+
+
           class GitHub:
               def __init__(self, repo, token):
                   self.repo = repo
                   self.token = token
-          
+
               def api(self, path, method="GET", data=None):
                   req = Request(
                       "https://api.github.com/repos/" + self.repo + path,
@@ -104,7 +104,7 @@ jobs:
                   with urlopen(req, timeout=30) as response:
                       content = response.read()
                       return json.loads(content) if content else None
-          
+
               def pages(self, path):
                   output = []
                   for page in range(1, 101):
@@ -113,7 +113,7 @@ jobs:
                       if len(rows) < 100:
                           return output
                   raise RuntimeError("Pagination limit exceeded; refusing partial results")
-          
+
               def status(self, sha, context, passed, description):
                   self.api(
                       "/statuses/" + sha,
@@ -125,16 +125,16 @@ jobs:
                           "target_url": os.environ.get("RUN_URL", "https://github.com/" + self.repo),
                       },
                   )
-          
-          
+
+
           def candidate(pr):
               return (
                   pr["head"]["ref"].startswith(("conrad/", "codex/"))
                   or "AI disclosure:" in (pr.get("body") or "")
                   or LABEL in {label["name"] for label in pr["labels"]}
               )
-          
-          
+
+
           def own_fragment_pr(repo, pr):
               return (
                   repo == "stefanrossmeier/interesting-items"
@@ -145,20 +145,20 @@ jobs:
                   and pr["base"]["ref"] == "main"
                   and not pr["draft"]
               )
-          
-          
+
+
           def inspect_fragments(gh, pr):
               files = gh.pages(f"/pulls/{pr['number']}/files")
               if len(files) != pr["changed_files"] or len(files) >= 3000 or not validate_files(files):
                   return False
               # Verify immutable trees as well as the PR diff, including regular file mode.
               trees = {}
-          
+
               def tree(sha):
                   if sha not in trees:
                       trees[sha] = {row["path"]: row for row in gh.api("/git/trees/" + sha)["tree"]}
                   return trees[sha]
-          
+
               def find(sha, path):
                   parts = path.split("/")
                   for index, part in enumerate(parts):
@@ -169,7 +169,7 @@ jobs:
                           return None
                       sha = entry["sha"]
                   return entry
-          
+
               for f in files:
                   path = f["filename"]
                   entry = find(pr["head"]["sha"], path)
@@ -187,12 +187,12 @@ jobs:
                   if not validate_fragment(text):
                       return False
               return True
-          
-          
+
+
           def checks_ready(gh, pr):
               sha = pr["head"]["sha"]
               # All latest commit statuses and latest check runs must succeed. Ignore only
-              # this orchestrator (its pull_request_target run completes after this step).
+              # this policy job, which completes after this step.
               statuses = gh.api("/commits/" + sha + "/status?per_page=100")
               if statuses.get("total_count", len(statuses["statuses"])) > 100:
                   return False
@@ -202,7 +202,7 @@ jobs:
               if checks["total_count"] > 100:
                   return False
               for check in checks["check_runs"]:
-                  if check["name"] == "Conrad governance":
+                  if check["name"] in ("Conrad governance", "Pull request policy"):
                       continue
                   if check["status"] != "completed" or check["conclusion"] not in (
                       "success",
@@ -213,8 +213,8 @@ jobs:
               # Existing required checks, including missing ones, are independently enforced
               # by GitHub's normal merge API. No admin bypass or protection changes occur.
               return True
-          
-          
+
+
           def process(gh, number, merge_enabled):
               pr = gh.api(f"/pulls/{number}")
               if pr["state"] != "open" or not candidate(pr):
@@ -271,19 +271,62 @@ jobs:
                       except HTTPError as error:
                           if error.code not in (404, 422):
                               raise
-          
-          
+
+
+          def related_pull_requests(gh, event):
+              """Use GitHub event metadata; never download CI artifacts or execute PR code."""
+              if "pull_request" in event:
+                  return [event["pull_request"]["number"]]
+              if "workflow_run" not in event:
+                  return [pr["number"] for pr in gh.pages("/pulls?state=open")]
+              run = event["workflow_run"]
+              if run.get("event") != "pull_request":
+                  return []
+              head_repo = (run.get("head_repository") or {}).get("full_name")
+              if not head_repo or not run.get("head_sha"):
+                  return []
+              rows = run.get("pull_requests") or gh.pages("/pulls?state=open")
+              result = []
+              for row in rows:
+                  pr = gh.api(f"/pulls/{int(row['number'])}")
+                  if (
+                      pr["state"] == "open"
+                      and pr["base"]["repo"]["full_name"] == gh.repo
+                      and (pr["head"].get("repo") or {}).get("full_name") == head_repo
+                      and pr["head"]["sha"] == run["head_sha"]
+                  ):
+                      result.append(pr["number"])
+              return sorted(set(result))
+
+
+          def write_summary(numbers, merge_enabled):
+              title = "Pull request policy"
+              mode = "Guarded research-fragment merging" if merge_enabled else "Human merge review"
+              checked = ", ".join(f"#{int(n)}" for n in numbers) if numbers else "None applicable to this event"
+              text = (
+                  f"# {title}\n\n"
+                  "Executed by GitHub Actions on a GitHub-hosted runner.\n\n"
+                  f"Pull requests checked: {checked}.\n\n"
+                  f"Merge policy: {mode}.\n\n"
+                  "AI provenance labels and existing content/merge guards are evaluated by deterministic Python.\n"
+              )
+              print(text)
+              summary = os.environ.get("GITHUB_STEP_SUMMARY")
+              if summary:
+                  with open(summary, "a", encoding="utf-8") as stream:
+                      stream.write(text)
+
+
           def main():
               gh = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"])
               with open(os.environ["GITHUB_EVENT_PATH"]) as event_file:
                   event = json.load(event_file)
               enabled = os.environ.get("MERGE_ENABLED") == "true"
-              if "pull_request" in event:
-                  process(gh, event["pull_request"]["number"], enabled)
-              else:
-                  for pr in gh.pages("/pulls?state=open"):
-                      process(gh, pr["number"], enabled)
-          
-          
+              numbers = related_pull_requests(gh, event)
+              for number in numbers:
+                  process(gh, number, enabled)
+              write_summary(numbers, enabled)
+
+
           if __name__ == "__main__":
               main()

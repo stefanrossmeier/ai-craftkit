@@ -164,7 +164,7 @@ def inspect_fragments(gh, pr):
 def checks_ready(gh, pr):
     sha = pr["head"]["sha"]
     # All latest commit statuses and latest check runs must succeed. Ignore only
-    # this orchestrator (its pull_request_target run completes after this step).
+    # this policy job, which completes after this step.
     statuses = gh.api("/commits/" + sha + "/status?per_page=100")
     if statuses.get("total_count", len(statuses["statuses"])) > 100:
         return False
@@ -174,7 +174,7 @@ def checks_ready(gh, pr):
     if checks["total_count"] > 100:
         return False
     for check in checks["check_runs"]:
-        if check["name"] == "Conrad governance":
+        if check["name"] in ("Conrad governance", "Pull request policy"):
             continue
         if check["status"] != "completed" or check["conclusion"] not in (
             "success",
@@ -245,16 +245,59 @@ def process(gh, number, merge_enabled):
                     raise
 
 
+def related_pull_requests(gh, event):
+    """Use GitHub event metadata; never download CI artifacts or execute PR code."""
+    if "pull_request" in event:
+        return [event["pull_request"]["number"]]
+    if "workflow_run" not in event:
+        return [pr["number"] for pr in gh.pages("/pulls?state=open")]
+    run = event["workflow_run"]
+    if run.get("event") != "pull_request":
+        return []
+    head_repo = (run.get("head_repository") or {}).get("full_name")
+    if not head_repo or not run.get("head_sha"):
+        return []
+    rows = run.get("pull_requests") or gh.pages("/pulls?state=open")
+    result = []
+    for row in rows:
+        pr = gh.api(f"/pulls/{int(row['number'])}")
+        if (
+            pr["state"] == "open"
+            and pr["base"]["repo"]["full_name"] == gh.repo
+            and (pr["head"].get("repo") or {}).get("full_name") == head_repo
+            and pr["head"]["sha"] == run["head_sha"]
+        ):
+            result.append(pr["number"])
+    return sorted(set(result))
+
+
+def write_summary(numbers, merge_enabled):
+    title = "Pull request policy"
+    mode = "Guarded research-fragment merging" if merge_enabled else "Human merge review"
+    checked = ", ".join(f"#{int(n)}" for n in numbers) if numbers else "None applicable to this event"
+    text = (
+        f"# {title}\n\n"
+        "Executed by GitHub Actions on a GitHub-hosted runner.\n\n"
+        f"Pull requests checked: {checked}.\n\n"
+        f"Merge policy: {mode}.\n\n"
+        "AI provenance labels and existing content/merge guards are evaluated by deterministic Python.\n"
+    )
+    print(text)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as stream:
+            stream.write(text)
+
+
 def main():
     gh = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"])
     with open(os.environ["GITHUB_EVENT_PATH"]) as event_file:
         event = json.load(event_file)
     enabled = os.environ.get("MERGE_ENABLED") == "true"
-    if "pull_request" in event:
-        process(gh, event["pull_request"]["number"], enabled)
-    else:
-        for pr in gh.pages("/pulls?state=open"):
-            process(gh, pr["number"], enabled)
+    numbers = related_pull_requests(gh, event)
+    for number in numbers:
+        process(gh, number, enabled)
+    write_summary(numbers, enabled)
 
 
 if __name__ == "__main__":

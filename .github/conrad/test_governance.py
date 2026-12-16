@@ -199,5 +199,76 @@ class GovernanceTests(unittest.TestCase):
         self.assertEqual(gh.pr["labels"], [])
 
 
+class EventRoutingTests(unittest.TestCase):
+    def fake(self):
+        gh = FakeGitHub()
+        gh.pr["base"]["repo"] = {"full_name": gh.repo}
+        gh.pr["number"] = 7
+        return gh
+
+    def event(self, gh, **changes):
+        run = {"event": "pull_request", "head_sha": "head",
+               "head_repository": {"full_name": gh.repo}, "pull_requests": [{"number": 7}]}
+        run.update(changes)
+        return {"workflow_run": run}
+
+    def test_completed_pr_ci_selects_current_head(self):
+        gh = self.fake()
+        self.assertEqual(g.related_pull_requests(gh, self.event(gh)), [7])
+
+    def test_old_ci_head_cannot_update_new_pr_revision(self):
+        gh = self.fake()
+        self.assertEqual(g.related_pull_requests(gh, self.event(gh, head_sha="old")), [])
+
+    def test_push_or_recursive_workflow_event_does_not_scan_prs(self):
+        gh = self.fake()
+        for event in ("push", "workflow_run", "schedule"):
+            self.assertEqual(g.related_pull_requests(gh, self.event(gh, event=event)), [])
+
+    def test_missing_pr_mapping_uses_head_identity(self):
+        gh = self.fake()
+        original = gh.pages
+        gh.pages = lambda path: [{"number": 7}] if path == "/pulls?state=open" else original(path)
+        self.assertEqual(g.related_pull_requests(gh, self.event(gh, pull_requests=[])), [7])
+
+    def test_wrong_head_or_base_repository_is_rejected(self):
+        gh = self.fake()
+        self.assertEqual(g.related_pull_requests(gh, self.event(gh, head_repository={"full_name": "other/fork"})), [])
+        gh.pr["base"]["repo"]["full_name"] = "other/base"
+        self.assertEqual(g.related_pull_requests(gh, self.event(gh)), [])
+
+    def test_direct_pr_trigger_is_preserved(self):
+        gh = self.fake()
+        self.assertEqual(g.related_pull_requests(gh, {"pull_request": {"number": 7}}), [7])
+
+    def test_new_and_legacy_policy_jobs_do_not_block_themselves(self):
+        for name in ("Conrad governance", "Pull request policy"):
+            gh = self.fake()
+            gh.checks = [{"name": name, "status": "in_progress", "conclusion": None}]
+            self.assertTrue(g.checks_ready(gh, gh.pr))
+
+    def test_workflow_trust_split_and_clear_names(self):
+        root = Path(__file__).parent.parent
+        workflow = root / "workflows/conrad-governance.yml"
+        tests = root / "workflows/conrad-governance-tests.yml"
+        if not workflow.exists():
+            return
+        text = workflow.read_text()
+        self.assertTrue(text.startswith("name: Pull request policy\n"))
+        self.assertIn("    name: Pull request policy\n", text)
+        self.assertNotIn("actions/checkout", text)
+        self.assertNotIn("download-artifact", text)
+        if "contents: read" in text:
+            self.assertIn("  workflow_run:", text)
+            self.assertNotIn("  pull_request_target:", text)
+            self.assertIn("workflows: [Pull request policy tests]", text)
+        ci = tests.read_text()
+        self.assertTrue(ci.startswith("name: Pull request policy tests\n"))
+        self.assertIn("  contents: read", ci)
+        self.assertNotIn("pull_request_target:", ci)
+        self.assertNotIn("GH_TOKEN:", ci)
+        self.assertNotIn("secrets.", ci)
+
+
 if __name__ == "__main__":
     unittest.main()
