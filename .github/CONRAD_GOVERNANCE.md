@@ -1,10 +1,24 @@
-# AI contribution workflow
+# GitHub Actions pull request policy
 
-Conrad (Hermes Agent) uses dedicated `conrad/` branches and pull requests.
-Every PR it creates or contributes to carries `ai-generated` and an AI
+AI contributions use dedicated `codex/` or legacy `conrad/` branches and pull requests.
+Every AI-assisted PR carries `ai-generated` and an AI
 disclosure explaining its contribution. PR descriptions include a summary,
 validation results and known limitations. Human review must not be claimed
 until it has actually happened. Existing project contribution rules still apply.
+
+The GitHub Actions workflows are named **Pull request policy tests** and
+**Pull request policy**. They run deterministic Python on GitHub-hosted runners.
+The old Conrad display names referred to the original authoring agent. Legacy
+file paths, branch prefixes and status contexts remain for integration compatibility.
+
+On public repositories, read-only `pull_request` policy tests run first. Their
+completion triggers a trusted-default-branch `workflow_run` metadata job, which
+never checks out PR code, restores PR caches or downloads CI artifacts. It checks
+that the current PR head SHA/repository still match the completed CI event.
+GitHub began blocking `pull_request_target` by default in affected public repositories
+on 2 December 2026; this arrangement works with that policy. The private research
+repository retains its working direct trigger and guarded fragment merge rules.
+Each policy run writes an Actions summary explaining the event and applicable PRs.
 
 The trusted-base `.github/workflows/conrad-governance.yml` adds the label to
 recognized AI PRs (branch prefixes `conrad/`, `codex/`, explicit `AI disclosure:`,
@@ -14,7 +28,7 @@ Ordinary human PRs are not automatically labeled as AI-generated.
 
 ## Merging
 
-All repositories require human merging through Conrad's policy, except
+All repositories require human merging, except
 `stefanrossmeier/interesting-items`, whose trusted-base workflow may squash-merge
 new regular Markdown research fragments under the six existing `items/`
 categories. That exception requires an owner-authored same-repository PR on a
