@@ -207,8 +207,12 @@ class EventRoutingTests(unittest.TestCase):
         return gh
 
     def event(self, gh, **changes):
-        run = {"event": "pull_request", "head_sha": "head",
-               "head_repository": {"full_name": gh.repo}, "pull_requests": [{"number": 7}]}
+        run = {
+            "event": "pull_request",
+            "head_sha": "head",
+            "head_repository": {"full_name": gh.repo},
+            "pull_requests": [{"number": 7}],
+        }
         run.update(changes)
         return {"workflow_run": run}
 
@@ -233,7 +237,12 @@ class EventRoutingTests(unittest.TestCase):
 
     def test_wrong_head_or_base_repository_is_rejected(self):
         gh = self.fake()
-        self.assertEqual(g.related_pull_requests(gh, self.event(gh, head_repository={"full_name": "other/fork"})), [])
+        self.assertEqual(
+            g.related_pull_requests(
+                gh, self.event(gh, head_repository={"full_name": "other/fork"})
+            ),
+            [],
+        )
         gh.pr["base"]["repo"]["full_name"] = "other/base"
         self.assertEqual(g.related_pull_requests(gh, self.event(gh)), [])
 

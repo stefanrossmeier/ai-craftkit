@@ -302,13 +302,15 @@ jobs:
           def write_summary(numbers, merge_enabled):
               title = "Pull request policy"
               mode = "Guarded research-fragment merging" if merge_enabled else "Human merge review"
-              checked = ", ".join(f"#{int(n)}" for n in numbers) if numbers else "None applicable to this event"
+              checked = (
+                  ", ".join(f"#{int(n)}" for n in numbers) if numbers else "None applicable to this event"
+              )
               text = (
                   f"# {title}\n\n"
                   "Executed by GitHub Actions on a GitHub-hosted runner.\n\n"
                   f"Pull requests checked: {checked}.\n\n"
                   f"Merge policy: {mode}.\n\n"
-                  "AI provenance labels and existing content/merge guards are evaluated by deterministic Python.\n"
+                  "Deterministic Python applies AI provenance labels and existing content/merge guards.\n"
               )
               print(text)
               summary = os.environ.get("GITHUB_STEP_SUMMARY")
