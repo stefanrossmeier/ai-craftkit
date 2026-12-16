@@ -3,7 +3,7 @@
 import time
 from collections import defaultdict
 
-from . import __version__, ci, contracts, prompts, source
+from . import __version__, ci, contracts, diagnostics, prompts, source
 from .context import SourceIndex
 from .registry import Registry, match
 from .state import BudgetExhausted, RateWait
@@ -49,6 +49,7 @@ class Engine:
                     "Billing anomaly stop is active; operator reconciliation required"
                 )
             model = self.config.models[job["role"]]
+            diagnostics.checkpoint("quota_read", review_run_id=run["id"], job_id=job["id"])
             quota = self.state.record_quota(self.transport.quota())
             try:
                 call = self.state.reserve(run, job, model, self.config.limits, quota, keep=keep)
@@ -69,6 +70,16 @@ class Engine:
             if len(canonical(messages)) > self.config.limits["input_chars"]:
                 raise ReviewError("Repair context exceeds configured input bound")
             try:
+                diagnostics.checkpoint(
+                    "model_request",
+                    review_run_id=run["id"],
+                    job_id=job["id"],
+                    call_id=call["id"],
+                    role=job["role"],
+                    category=job["category"],
+                    attempt=job["attempts"],
+                    model=model,
+                )
                 result = self.transport.complete(
                     model, messages, job["contract"], smoke=job["phase"] == "smoke"
                 )
@@ -96,9 +107,21 @@ class Engine:
                     data = contracts.parse(result["text"], job["contract"])
                     data = validator(data)
                 except ReviewError as exc:
+                    reference = diagnostics.failure(
+                        "model_validation",
+                        exception=exc,
+                        review_run_id=run["id"],
+                        job_id=job["id"],
+                        call_id=call["id"],
+                        role=job["role"],
+                        category=job["category"],
+                        attempt=job["attempts"],
+                    )
                     job.update(
                         repair=True, error="invalid_or_ungrounded_output", validation_error=str(exc)
                     )
+                    if reference:
+                        job["diagnostic_id"] = reference
                     self.state.save_job(job)
                     continue
                 job.update(status="completed", result=data, completed_at=now())
@@ -111,6 +134,8 @@ class Engine:
                     error="provider_failure",
                     http_status=exc.status,
                 )
+                if getattr(exc, "diagnostic_id", None):
+                    call["diagnostic_id"] = exc.diagnostic_id
                 self.state.save_call(call)
                 job.update(
                     status="pending",
@@ -165,11 +190,15 @@ class Engine:
                 and run.get("review_contract_revision") != 3
             ):
                 raise ReviewError("Review evidence contract changed; submit a new slice")
+            diagnostics.checkpoint(
+                "provider_preflight", review_run_id=run["id"], runtime_version=__version__
+            )
             run["model_catalog"] = self.transport.preflight()
             self.state.record_quota(self.transport.quota())
             if run["mode"] == "smoke":
                 self.smoke(run)
             else:
+                diagnostics.checkpoint("review_preparation", review_run_id=run["id"])
                 self.review(run)
         except ProviderFailure:
             run.update(status="paused_retry", verdict="INCOMPLETE")
@@ -189,6 +218,7 @@ class Engine:
             run.update(status=status, verdict="INCOMPLETE")
             run["errors"].append({"kind": "budget_or_active_time_bound", "at": now()})
         except ReviewError as exc:
+            diagnostics.failure("review_execution", exception=exc, review_run_id=run["id"])
             run.update(status="failed", verdict="INCOMPLETE")
             run["errors"].append({"kind": "review_error", "message": str(exc), "at": now()})
         finally:
@@ -200,11 +230,13 @@ class Engine:
             run["storage_status"] = "exported"
             self.state.save_run(run)
             try:
+                diagnostics.checkpoint("result_publication", review_run_id=run["id"])
                 self.results.export(run)
                 receipt = self.results.sync()
                 run["storage_status"] = receipt["status"]
                 run["storage_receipt"] = receipt
             except ReviewError as exc:
+                diagnostics.failure("result_publication", exception=exc, review_run_id=run["id"])
                 run["execution_status"] = run["status"]
                 run.update(status="storage_sync_failed", storage_status="failed")
                 run["errors"].append({"kind": "storage_sync_failed", "message": str(exc)})
@@ -481,6 +513,7 @@ class Engine:
         )
 
     def prepare_verifiers(self, run, candidates, snap, captured_ci):
+        diagnostics.checkpoint("verification_preparation", review_run_id=run["id"])
         prepared = self.state.jobs(run["id"], "verification")
         existing = {j["id"] for j in prepared}
         roles = defaultdict(set)

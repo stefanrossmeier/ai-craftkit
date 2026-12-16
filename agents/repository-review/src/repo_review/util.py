@@ -11,6 +11,8 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+from . import diagnostics
+
 
 class ReviewError(Exception):
     """A bounded error safe to surface to an agent."""
@@ -73,14 +75,18 @@ def command(args, *, cwd=None, timeout=90, binary=False):
     for name in [n for n in env if n.startswith("GIT_") and n != "GIT_TERMINAL_PROMPT"]:
         env.pop(name)
     try:
-        out = subprocess.run(
+        out = diagnostics.run(
             args, cwd=cwd, env=env, capture_output=True, timeout=timeout, check=False
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise ReviewError(f"{Path(args[0]).name} unavailable or timed out") from exc
+        reference = getattr(exc, "diagnostic_id", None)
+        suffix = f"; diagnostic={reference}" if reference else ""
+        raise ReviewError(f"{Path(args[0]).name} unavailable or timed out" + suffix) from exc
     if out.returncode:
         # Do not echo command output, credentials, URLs, or target-controlled text.
-        raise ReviewError(f"{Path(args[0]).name} failed (exit {out.returncode})")
+        reference = getattr(out, "diagnostic_id", None)
+        suffix = f"; diagnostic={reference}" if reference else ""
+        raise ReviewError(f"{Path(args[0]).name} failed (exit {out.returncode})" + suffix)
     if len(out.stdout) > 20_000_000:
         raise ReviewError("Process output exceeded collection bound")
     return out.stdout if binary else out.stdout.decode("utf-8", errors="replace").strip()

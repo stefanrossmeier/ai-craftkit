@@ -7,6 +7,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from . import diagnostics
 from .overview import priority, supported
 from .util import ReviewError, atomic_json, atomic_text, command, digest, lock, now, read_json
 
@@ -113,6 +114,22 @@ class Notifications:
                 "Review incomplete or paused. Consult the overview and job failures "
                 "before interpreting findings."
             )
+            failed_jobs = [j for j in self.app.state.jobs(run["id"]) if j["status"] == "failed"]
+            for job in failed_jobs[:3]:
+                if job["status"] == "failed":
+                    # These identifiers are collector-owned, never raw model text or stderr.
+                    labels = [str(job.get(k, "")) for k in ("category", "role", "error")]
+                    if all(re.fullmatch(r"[a-z_]{1,60}", v) for v in labels):
+                        detail = f"Failed check: {labels[0]}/{labels[1]}: {labels[2]}; "
+                        detail += f"{int(job.get('attempts', 0))} attempt(s)."
+                        reference = job.get("diagnostic_id", "")
+                        if re.fullmatch(r"\d{8}T\d{6}Z-[a-f0-9]{12}", reference):
+                            detail += f" Diagnostic: {reference}."
+                        lines.append(detail)
+            if len(failed_jobs) > 3:
+                lines.append(
+                    f"{len(failed_jobs) - 3} additional failed checks are listed in the report."
+                )
         if high:
             lines.append(f"{len(high)} provisionally supported P1/P2 finding(s):")
             for event in high[:5]:
@@ -210,6 +227,7 @@ class Notifications:
         if not self.settings["enabled"]:
             return {"enabled": False, "sent": 0}
         with lock(self.directory / "notify.lock", blocking=False):
+            diagnostics.checkpoint("destination_visibility")
             self.app.results.private()
             records = {r["id"]: r for r in self.records()}
             statuses = {
@@ -278,14 +296,25 @@ class Notifications:
                     record
                 )  # persist before the external effect; an interrupted attempt remains counted
                 try:
+                    diagnostics.checkpoint(
+                        "delivery", notice_id=record["id"], review_run_id=record["run_id"]
+                    )
                     receipt = self.sender(record)
                     record.update(status="sent", delivered_at=now(), delivery_receipt=receipt)
                     sent += 1
-                except (ReviewError, ValueError, OSError):
+                except (ReviewError, ValueError, OSError) as exc:
+                    reference = diagnostics.failure(
+                        "notice_delivery",
+                        exception=exc,
+                        notice_id=record["id"],
+                        review_run_id=record["run_id"],
+                    )
                     record.update(
                         status="retry_pending",
                         last_error="Delivery failed or acknowledgement unavailable",
                     )
+                    if reference:
+                        record["diagnostic_id"] = reference
                 self.save(record)
             return {
                 "enabled": True,
@@ -326,10 +355,13 @@ def main():
         "--notifications", default=str(Path.home() / ".config/repo-review/notifications.json")
     )
     args = parser.parse_args()
-    notifier = Notifications(Application(args.config), read_json(args.notifications))
-    result = notifier.tick()
-    result["publication"] = notifier.publish()
-    print(json.dumps(result))
+    app = Application(args.config)
+    with diagnostics.session(app.config.state / "diagnostics", "notifier"):
+        notifier = Notifications(app, read_json(args.notifications))
+        result = notifier.tick()
+        diagnostics.checkpoint("notice_publication")
+        result["publication"] = notifier.publish()
+        print(json.dumps(result))
 
 
 if __name__ == "__main__":

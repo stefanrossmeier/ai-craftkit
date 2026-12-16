@@ -5,6 +5,7 @@ import json
 import os
 import sys
 
+from . import diagnostics
 from .application import Application
 from .util import ReviewError
 
@@ -23,7 +24,10 @@ def main():
             Application(args.config).serve()
             return 0
         request = {"operation": "work"} if args.worker else json.load(sys.stdin)
-        response = Application(args.config).request(request)
+        app = Application(args.config)
+        with diagnostics.session(app.config.state / "diagnostics", "interface"):
+            diagnostics.checkpoint("interface_request")
+            response = app.request(request)
         print(json.dumps({"ok": True, "result": response}, ensure_ascii=False))
     except (ReviewError, ValueError, KeyError, TypeError, OSError) as exc:
         message = (

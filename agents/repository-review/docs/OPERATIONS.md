@@ -40,6 +40,27 @@ replenish admission. No paid fallback or fee-bearing tool exists.
 
 ## Worker and Hermes
 
+Root-cause evidence lives outside the results checkout at
+`STATE/diagnostics/`. `runs/KIND-RUN_ID.jsonl` records checkpoints and command
+durations, while `incidents/INCIDENT_ID/incident.json` identifies the stage,
+logical review ID, job/call/attempt, HTTP status, errno, tool/interpreter paths,
+host PID and disk/memory context. Failed command output, bounded provider error
+bodies and exception traces are separate private `.log` files. Model response
+and schema details remain in the existing job/call report, correlated by IDs.
+
+Command failures expose only a diagnostic ID in their safe error string.
+Incomplete-review notices name at most three failed checks and their diagnostic
+IDs. They never include raw stderr, provider bodies, request payloads or auth
+headers. Inspect raw evidence locally; it may contain credentials. It is not
+exported into the results repository. No diagnostic HTTP/model requests are made.
+
+Directories are mode 0700 and files 0600. Keep 50 run logs per kind (1 MiB cap per
+log) and 100 incident folders (64 KiB per raw-output tail). Pruning recognizes only
+collector-owned names and markers. Observation failures preserve the original
+operation outcome. A checkpoint is written before work starts; correlate its UTC
+timestamp and PID with service/kernel journals if a process dies without a finish
+event. A SIGKILL or power loss cannot itself write a final diagnostic.
+
 Use one owned user service, e.g. `repo-review-worker.service`, with an absolute
 installed wrapper and `--serve`. Use Type=simple, UMask=0077, NoNewPrivileges,
 Restart=on-failure with a bounded delay, and private logs. The daemon polls its
