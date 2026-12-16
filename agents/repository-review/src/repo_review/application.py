@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from . import diagnostics
 from .config import Config
 from .contracts import schema, validate
 from .engine import Engine
@@ -88,6 +89,11 @@ class Application:
         return result
 
     def work(self):
+        with diagnostics.session(self.config.state / "diagnostics", "worker"):
+            return self._work()
+
+    def _work(self):
+        diagnostics.checkpoint("destination_prepare")
         with lock(self.config.state / "worker.lock", blocking=False):
             self.results.prepare()
             self.state.recover()
@@ -123,13 +129,23 @@ class Application:
                         self.state.save_run(run)
                         outcomes.append(self.summary(run))
                         continue
-                    run = Engine(self.config, self.state, self.results, self.transport).run(run)
+                    with diagnostics.session(
+                        self.config.state / "diagnostics", "review", run["id"]
+                    ):
+                        run = Engine(self.config, self.state, self.results, self.transport).run(run)
+                        diagnostics.checkpoint(
+                            "review_finished",
+                            review_status=run["status"],
+                            storage_status=run["storage_status"],
+                        )
                 outcomes.append(self.summary(run))
             try:
+                diagnostics.checkpoint("ledger_backup")
                 backup = self.backup()
                 atomic_json(self.results.root / "pilot-assessment.json", self.pilot())
                 self.results.sync()
             except ReviewError as exc:
+                diagnostics.failure("ledger_backup", exception=exc)
                 backup = {"status": "backup_or_export_failed", "message": str(exc)}
                 self.state.meta("last_maintenance_error", backup)
             return {"runs": outcomes, "accounting": self.state.accounting(), "backup": backup}

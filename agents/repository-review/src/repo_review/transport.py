@@ -10,16 +10,20 @@ from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from . import __version__
+from . import __version__, diagnostics
 from .util import ReviewError
 
 
 class ProviderFailure(ReviewError):
-    def __init__(self, status=None, *, ambiguous=False, retry_after=30):
+    def __init__(self, status=None, *, ambiguous=False, retry_after=30, diagnostic_id=None):
         self.status = status
         self.ambiguous = ambiguous
         self.retry_after = retry_after
-        super().__init__("Provider request failed" + (f" (HTTP {status})" if status else ""))
+        self.diagnostic_id = diagnostic_id
+        suffix = f"; diagnostic={diagnostic_id}" if diagnostic_id else ""
+        super().__init__(
+            "Provider request failed" + (f" (HTTP {status})" if status else "") + suffix
+        )
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -96,15 +100,38 @@ class OpenRouter:
                     raise ProviderFailure(ambiguous=True)
                 data = json.loads(raw)
                 if "error" in data:
-                    raise ProviderFailure(data["error"].get("code"), ambiguous=True)
+                    reference = diagnostics.failure(
+                        "provider_error_response", stderr=raw, endpoint=path
+                    )
+                    raise ProviderFailure(
+                        data["error"].get("code"), ambiguous=True, diagnostic_id=reference
+                    )
                 return data
         except urllib.error.HTTPError as exc:
             retry = exc.headers.get("Retry-After", "30")
+            error_body = None
+            # Consume only this failed response, never dispatch another diagnostic HTTP call.
+            try:
+                with request_deadline(min(timeout, 5)):
+                    error_body = exc.read(diagnostics.RAW_LIMIT)
+            except Exception:
+                pass
+            reference = diagnostics.failure(
+                "provider_http",
+                stderr=error_body,
+                http_status=exc.code,
+                endpoint=path,
+                retry_after=retry[:30],
+                response_request_id=exc.headers.get("X-Request-ID", "")[:200],
+            )
             raise ProviderFailure(
-                exc.code, retry_after=min(int(retry) if retry.isdigit() else 30, 3600)
+                exc.code,
+                retry_after=min(int(retry) if retry.isdigit() else 30, 3600),
+                diagnostic_id=reference,
             ) from None
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError):
-            raise ProviderFailure(ambiguous=body is not None) from None
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            reference = diagnostics.failure("provider_transport", exception=exc, endpoint=path)
+            raise ProviderFailure(ambiguous=body is not None, diagnostic_id=reference) from None
 
     def quota(self):
         data = self._request("/key").get("data", {})
