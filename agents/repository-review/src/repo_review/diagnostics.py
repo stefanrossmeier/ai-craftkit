@@ -78,6 +78,30 @@ def resources():
     return result
 
 
+def private_trace(exception):
+    # Default subprocess exception strings contain argv. Source-code lines can
+    # contain literal credentials too, so retain file/line/function frames only.
+    parts, seen = [], set()
+    current = exception
+    while current is not None and id(current) not in seen and len(seen) < 8:
+        seen.add(id(current))
+        for frame in traceback.extract_tb(current.__traceback__):
+            parts.append(f'  File "{frame.filename}", line {frame.lineno}, in {frame.name}\n')
+        if isinstance(current, subprocess.CalledProcessError):
+            detail = f"returncode={current.returncode}; argv omitted"
+        elif isinstance(current, subprocess.TimeoutExpired):
+            detail = f"timeout_seconds={current.timeout}; argv omitted"
+        elif isinstance(current, OSError):
+            detail = f"errno={current.errno}; filename={current.filename}"
+        else:
+            detail = str(current)
+        parts.append(type(current).__name__ + ": " + detail + "\n")
+        current = current.__cause__ or (
+            None if current.__suppress_context__ else current.__context__
+        )
+    return "".join(parts)
+
+
 class Recorder:
     def __init__(self, root, kind, correlation=None):
         if not re.fullmatch(r"[a-z_]{1,30}", kind):
@@ -164,7 +188,7 @@ class Recorder:
         directory.mkdir(mode=0o700)
         blobs = {"stdout": stdout, "stderr": stderr}
         if exception is not None:
-            blobs["exception"] = "".join(traceback.format_exception(exception))
+            blobs["exception"] = private_trace(exception)
         retained = {}
         for name, value in blobs.items():
             if value is not None:

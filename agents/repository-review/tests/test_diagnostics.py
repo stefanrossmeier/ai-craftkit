@@ -84,6 +84,19 @@ class DiagnosticsTests(unittest.TestCase):
             )
             self.assertEqual(data["errno"], 2)
 
+    def test_subprocess_tracebacks_do_not_store_argv(self):
+        with obs.session(self.root, "test"):
+            with self.assertRaises(subprocess.CalledProcessError) as caught:
+                obs.run(
+                    [sys.executable, "-c", "raise SystemExit(19)", "SECRET_ARGV_VALUE"],
+                    capture_output=True,
+                    check=True,
+                )
+        folder = self.root / "incidents" / caught.exception.diagnostic_id
+        for path in folder.iterdir():
+            self.assertNotIn("SECRET_ARGV_VALUE", path.read_text())
+        self.assertIn("argv omitted", (folder / "exception.log").read_text())
+
     def test_evidence_and_retention_are_bounded_without_deleting_unowned_data(self):
         (self.root / "incidents/unowned").mkdir(parents=True)
         with patch.object(obs, "KEEP_RUNS", 2), patch.object(obs, "KEEP_INCIDENTS", 2):

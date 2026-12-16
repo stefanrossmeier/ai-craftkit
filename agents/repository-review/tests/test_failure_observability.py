@@ -1,5 +1,6 @@
 import io
 import json
+import subprocess
 import sys
 import urllib.error
 
@@ -10,6 +11,40 @@ from repo_review.config import Config
 from repo_review.notifications import Notifications
 from repo_review.transport import OpenRouter, ProviderFailure
 from repo_review.util import ReviewError, command
+
+
+def test_notifier_cron_failure_never_forwards_raw_exception_chains(app, monkeypatch, capsys):
+    from repo_review import notifications
+
+    monkeypatch.setattr("repo_review.application.Application", lambda _: app)
+    monkeypatch.setattr(sys, "argv", ["notifier"])
+    monkeypatch.setattr(
+        notifications,
+        "read_json",
+        lambda _: {
+            "schema_version": 1,
+            "enabled": True,
+            "target": "telegram:123",
+            "hermes": "/usr/bin/hermes",
+            "not_before": "2020-01-01T00:00:00Z",
+        },
+    )
+
+    def fail():
+        try:
+            raise subprocess.TimeoutExpired(["gh", "api", "SECRET_ARGV_VALUE"], 20)
+        except subprocess.TimeoutExpired as exc:
+            raise ReviewError("SECRET_EXCEPTION_MESSAGE") from exc
+
+    monkeypatch.setattr(app.results, "private", fail)
+    with pytest.raises(SystemExit) as caught:
+        notifications.main()
+    assert caught.value.code == 1
+    output = capsys.readouterr()
+    assert "SECRET_" not in output.out + output.err
+    summary = json.loads(output.err)
+    assert summary["stage"] == "destination_visibility"
+    assert summary["diagnostic_id"]
 
 
 def test_command_error_references_private_stderr_without_leaking_it(tmp_path):

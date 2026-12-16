@@ -3,6 +3,7 @@
 import json
 import re
 import sqlite3
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -356,12 +357,29 @@ def main():
     )
     args = parser.parse_args()
     app = Application(args.config)
-    with diagnostics.session(app.config.state / "diagnostics", "notifier"):
-        notifier = Notifications(app, read_json(args.notifications))
-        result = notifier.tick()
-        diagnostics.checkpoint("notice_publication")
-        result["publication"] = notifier.publish()
-        print(json.dumps(result))
+    recorder = None
+    try:
+        with diagnostics.session(app.config.state / "diagnostics", "notifier") as recorder:
+            notifier = Notifications(app, read_json(args.notifications))
+            result = notifier.tick()
+            diagnostics.checkpoint("notice_publication")
+            result["publication"] = notifier.publish()
+            print(json.dumps(result))
+    except Exception as exc:
+        # Hermes may forward this stderr into its failure alert. Never expose a
+        # default Python exception chain (which can include command arguments).
+        print(
+            json.dumps(
+                {
+                    "error": "Notifier failed; inspect private evidence on the host",
+                    "exception_type": type(exc).__name__,
+                    "stage": recorder.stage if recorder else "unavailable",
+                    "diagnostic_id": recorder.last_failure if recorder else None,
+                }
+            ),
+            file=sys.stderr,
+        )
+        raise SystemExit(1) from None
 
 
 if __name__ == "__main__":
