@@ -1,3 +1,6 @@
+import copy
+import json
+
 import pytest
 
 from repo_review import contracts, prompts
@@ -38,3 +41,33 @@ def test_test_gap_exception_is_explicit_only_for_tests_category(pinned_source):
     }
     content = prompts.discovery(bundle, pinned_source, {}, 1)[0]["content"]
     assert 'test subjects: ["tests/test_app.py"]' in content
+
+
+def test_discovery_schema_excludes_context_citations_without_limiting_verifiers(candidate):
+    excerpts = [{"path": "src/delivery.py"}, {"path": "src/helper.py"}]
+    contract = contracts.discovery_contract(
+        1, excerpts=excerpts, citation_paths=["src/delivery.py"]
+    )
+    output = {"candidates": [copy.deepcopy(candidate)], "coverage_notes": "Reviewed delivery."}
+    contracts.parse(json.dumps(output), contract)
+    output["candidates"][0]["locations"][0]["path"] = "src/helper.py"
+    with pytest.raises(ReviewError, match="enum"):
+        contracts.parse(json.dumps(output), contract)
+    verifier = contracts.verification_contract(excerpts)
+    properties = verifier["properties"]["verdicts"]["items"]["properties"]
+    assert properties["counterevidence_locations"]["items"]["properties"]["path"]["enum"] == [
+        "src/delivery.py",
+        "src/helper.py",
+    ]
+
+
+def test_worker_limits_discovery_citations_to_assigned_subjects(app):
+    run = app.submit("sample")
+    app.work()
+    for job in app.state.jobs(run["id"], "discovery"):
+        bundle = job["bundle"]
+        allowed = bundle["subject_paths"]
+        if job["category"] == "tests":
+            allowed = allowed + bundle.get("test_subject_paths", [])
+        prop = job["contract"]["properties"]["candidates"]["items"]["properties"]
+        assert prop["locations"]["items"]["properties"]["path"]["enum"] == sorted(set(allowed))

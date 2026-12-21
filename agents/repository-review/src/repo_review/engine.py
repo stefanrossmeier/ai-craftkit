@@ -379,6 +379,12 @@ class Engine:
                         int(self.config.limits["candidates_per_bundle"]),
                         ci_data,
                         bundle["excerpts"],
+                        citation_paths=bundle["subject_paths"]
+                        + (
+                            bundle.get("test_subject_paths", [])
+                            if bundle["category"] == "tests"
+                            else []
+                        ),
                     )
                     messages = prompts.discovery(
                         bundle, snap, ci_data, int(self.config.limits["candidates_per_bundle"])

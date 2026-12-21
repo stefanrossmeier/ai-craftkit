@@ -241,6 +241,12 @@ To change the selection:
 A and B may use the same model ID, but they are still separate calls/prompts. Two
 model names or two fresh calls do not guarantee independent errors or correctness.
 
+Discovery citation paths are restricted in the output schema to the assigned
+primary subjects (and directly related test subjects for the tests category).
+Supporting files remain available as context; both verifiers can cite them for
+requirements and counterevidence. The existing grounding checks still reject
+out-of-scope claims. A context-only defect belongs in that file's own review slice.
+
 ## Credentials, payloads and private data
 
 The profile stores a reference, for example:
