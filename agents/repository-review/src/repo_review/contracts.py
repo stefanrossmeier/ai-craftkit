@@ -50,7 +50,7 @@ def parse(text, contract):
     return validate(data, contract)
 
 
-def discovery_contract(maximum, ci_context=None, excerpts=None):
+def discovery_contract(maximum, ci_context=None, excerpts=None, *, citation_paths=None):
     contract = schema("discovery")
     contract["properties"]["candidates"]["maxItems"] = maximum
     prop = contract["properties"]["candidates"]["items"]["properties"]["ci_evidence_ids"]
@@ -60,9 +60,12 @@ def discovery_contract(maximum, ci_context=None, excerpts=None):
     else:
         prop["maxItems"] = 0
     if excerpts:
+        paths = {e["path"] for e in excerpts}
+        if citation_paths is not None:
+            paths.intersection_update(citation_paths)
         contract["properties"]["candidates"]["items"]["properties"]["locations"]["items"][
             "properties"
-        ]["path"]["enum"] = sorted({e["path"] for e in excerpts})
+        ]["path"]["enum"] = sorted(paths)
     return contract
 
 

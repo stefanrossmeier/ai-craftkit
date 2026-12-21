@@ -36,6 +36,16 @@ class Engine:
         if attempts:
             job["last_call_id"] = attempts[-1]["id"]
         if len(attempts) >= self.config.limits["max_attempts"]:
+            if attempts[-1].get("error") == "provider_failure":
+                job.update(
+                    status="failed",
+                    error="provider_attempt_bound_reached",
+                    http_status=attempts[-1].get("http_status"),
+                )
+                if attempts[-1].get("diagnostic_id"):
+                    job["diagnostic_id"] = attempts[-1]["diagnostic_id"]
+                self.state.save_job(job)
+                raise ReviewError("Provider attempt limit reached; no further inference admitted")
             job.update(status="failed", error="attempt_bound_reached")
             self.state.save_job(job)
             return job
@@ -137,6 +147,23 @@ class Engine:
                 if getattr(exc, "diagnostic_id", None):
                     call["diagnostic_id"] = exc.diagnostic_id
                 self.state.save_call(call)
+                job["http_status"] = exc.status
+                if exc.diagnostic_id:
+                    job["diagnostic_id"] = exc.diagnostic_id
+                if not exc.retryable or job["attempts"] >= self.config.limits["max_attempts"]:
+                    job.update(
+                        status="failed",
+                        error=(
+                            "provider_request_rejected"
+                            if not exc.retryable
+                            else "provider_attempt_bound_reached"
+                        ),
+                    )
+                    self.state.save_job(job)
+                    raise ReviewError(
+                        f"Provider stopped {job['category']}/{job['role']}: {exc}; "
+                        "no further inference admitted"
+                    ) from None
                 job.update(
                     status="pending",
                     error="provider_failure",
@@ -200,9 +227,16 @@ class Engine:
             else:
                 diagnostics.checkpoint("review_preparation", review_run_id=run["id"])
                 self.review(run)
-        except ProviderFailure:
-            run.update(status="paused_retry", verdict="INCOMPLETE")
-            run["errors"].append({"kind": "provider_preflight_unavailable", "at": now()})
+        except ProviderFailure as exc:
+            run.update(status="paused_retry" if exc.retryable else "failed", verdict="INCOMPLETE")
+            run["errors"].append(
+                {
+                    "kind": "provider_preflight_unavailable",
+                    "http_status": exc.status,
+                    "diagnostic_id": exc.diagnostic_id,
+                    "at": now(),
+                }
+            )
         except RetryPause:
             run.update(status="paused_retry", verdict="INCOMPLETE")
             run["errors"].append({"kind": "provider_retry_pending", "at": now()})
@@ -345,6 +379,12 @@ class Engine:
                         int(self.config.limits["candidates_per_bundle"]),
                         ci_data,
                         bundle["excerpts"],
+                        citation_paths=bundle["subject_paths"]
+                        + (
+                            bundle.get("test_subject_paths", [])
+                            if bundle["category"] == "tests"
+                            else []
+                        ),
                     )
                     messages = prompts.discovery(
                         bundle, snap, ci_data, int(self.config.limits["candidates_per_bundle"])

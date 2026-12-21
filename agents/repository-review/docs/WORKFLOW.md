@@ -211,6 +211,20 @@ silently charged. An unavailable model, incompatible request or exhausted quota
 never triggers a paid replacement. Reported positive cost activates a durable
 billing stop for further calls.
 
+Provider-enforced JSON Schema is requested only when the catalog advertises both
+`response_format` and `structured_outputs`. A model advertising only JSON mode
+receives `json_object`; other models receive the contract in the prompt. Every
+response still passes the same local JSON Schema and evidence checks. Receipts
+record the requested format separately from provider-enforced schema support.
+
+HTTP client errors other than 408, 409 and 429 stop the run immediately. Transient
+provider failures pause for a bounded retry; exhausting that job's attempt limit
+stops the run instead of spending attempts on other categories against the same
+unavailable endpoint. Failed jobs retain the HTTP status and private diagnostic
+reference, which are also included in completion notices. A stopped provider run
+is incomplete evidence and requires a new run after correcting the configuration
+or restoring the provider. Historical calls remain counted.
+
 To change the selection:
 
 1. Edit the private profile's three role IDs, not the public example or Samson's
@@ -226,6 +240,12 @@ To change the selection:
 
 A and B may use the same model ID, but they are still separate calls/prompts. Two
 model names or two fresh calls do not guarantee independent errors or correctness.
+
+Discovery citation paths are restricted in the output schema to the assigned
+primary subjects (and directly related test subjects for the tests category).
+Supporting files remain available as context; both verifiers can cite them for
+requirements and counterevidence. The existing grounding checks still reject
+out-of-scope claims. A context-only defect belongs in that file's own review slice.
 
 ## Credentials, payloads and private data
 

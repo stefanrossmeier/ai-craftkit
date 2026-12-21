@@ -20,6 +20,9 @@ class ProviderFailure(ReviewError):
         self.ambiguous = ambiguous
         self.retry_after = retry_after
         self.diagnostic_id = diagnostic_id
+        self.retryable = not (
+            isinstance(status, int) and 400 <= status < 500 and status not in (408, 409, 429)
+        )
         suffix = f"; diagnostic={diagnostic_id}" if diagnostic_id else ""
         super().__init__(
             "Provider request failed" + (f" (HTTP {status})" if status else "") + suffix
@@ -200,7 +203,7 @@ class OpenRouter:
                     ),
                     "exclude": True,
                 }
-        if "response_format" in supported:
+        if "response_format" in supported and "structured_outputs" in supported:
             body["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {
@@ -209,6 +212,10 @@ class OpenRouter:
                     "schema": contract,
                 },
             }
+        elif "response_format" in supported:
+            # JSON mode does not imply provider-enforced JSON Schema support.
+            # The engine still validates the full contract and source evidence.
+            body["response_format"] = {"type": "json_object"}
         result = self._request(
             "/chat/completions", body, timeout=self.config.limits["timeout_seconds"]
         )
@@ -229,7 +236,9 @@ class OpenRouter:
                 "inference_parameters": {
                     "max_tokens": body["max_tokens"],
                     "reasoning": body.get("reasoning"),
-                    "structured_output": "response_format" in body,
+                    "structured_output": body.get("response_format", {}).get("type")
+                    == "json_schema",
+                    "response_format": body.get("response_format", {}).get("type"),
                 },
             }
         except (IndexError, KeyError, TypeError, ValueError):
