@@ -1,7 +1,38 @@
 import pytest
 
+from repo_review.config import Config
 from repo_review.notifications import Notifications
-from repo_review.transport import ProviderFailure
+from repo_review.transport import OpenRouter, ProviderFailure
+
+
+@pytest.mark.parametrize(
+    ("supported", "mode"),
+    [
+        ([], None),
+        (["response_format"], "json_object"),
+        (["response_format", "structured_outputs"], "json_schema"),
+    ],
+)
+def test_json_mode_does_not_claim_json_schema_support(config_data, monkeypatch, supported, mode):
+    transport = OpenRouter(Config(config_data))
+    model = config_data["models"]["verifier_b"]
+    transport.catalog = {model: {"supported_parameters": supported}}
+    bodies = []
+
+    def request(path, body, **kwargs):
+        bodies.append(body)
+        return {"choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]}
+
+    monkeypatch.setattr(transport, "_request", request)
+    result = transport.complete(model, [], {"type": "object"})
+    assert len(bodies) == 1
+    assert bodies[0].get("response_format", {}).get("type") == mode
+    assert result["inference_parameters"]["structured_output"] == (mode == "json_schema")
+    assert result["inference_parameters"]["response_format"] == mode
+    if mode == "json_object":
+        assert bodies[0]["response_format"] == {"type": "json_object"}
+    if mode == "json_schema":
+        assert bodies[0]["response_format"]["json_schema"]["strict"] is True
 
 
 @pytest.mark.parametrize("status", [400, 401, 403, 404, 422])

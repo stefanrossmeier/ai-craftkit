@@ -211,6 +211,12 @@ silently charged. An unavailable model, incompatible request or exhausted quota
 never triggers a paid replacement. Reported positive cost activates a durable
 billing stop for further calls.
 
+Provider-enforced JSON Schema is requested only when the catalog advertises both
+`response_format` and `structured_outputs`. A model advertising only JSON mode
+receives `json_object`; other models receive the contract in the prompt. Every
+response still passes the same local JSON Schema and evidence checks. Receipts
+record the requested format separately from provider-enforced schema support.
+
 HTTP client errors other than 408, 409 and 429 stop the run immediately. Transient
 provider failures pause for a bounded retry; exhausting that job's attempt limit
 stops the run instead of spending attempts on other categories against the same
