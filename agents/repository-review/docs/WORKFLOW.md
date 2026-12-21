@@ -211,6 +211,14 @@ silently charged. An unavailable model, incompatible request or exhausted quota
 never triggers a paid replacement. Reported positive cost activates a durable
 billing stop for further calls.
 
+HTTP client errors other than 408, 409 and 429 stop the run immediately. Transient
+provider failures pause for a bounded retry; exhausting that job's attempt limit
+stops the run instead of spending attempts on other categories against the same
+unavailable endpoint. Failed jobs retain the HTTP status and private diagnostic
+reference, which are also included in completion notices. A stopped provider run
+is incomplete evidence and requires a new run after correcting the configuration
+or restoring the provider. Historical calls remain counted.
+
 To change the selection:
 
 1. Edit the private profile's three role IDs, not the public example or Samson's

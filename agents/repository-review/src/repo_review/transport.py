@@ -20,6 +20,9 @@ class ProviderFailure(ReviewError):
         self.ambiguous = ambiguous
         self.retry_after = retry_after
         self.diagnostic_id = diagnostic_id
+        self.retryable = not (
+            isinstance(status, int) and 400 <= status < 500 and status not in (408, 409, 429)
+        )
         suffix = f"; diagnostic={diagnostic_id}" if diagnostic_id else ""
         super().__init__(
             "Provider request failed" + (f" (HTTP {status})" if status else "") + suffix

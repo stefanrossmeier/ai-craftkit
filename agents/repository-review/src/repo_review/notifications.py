@@ -123,6 +123,8 @@ class Notifications:
                     if all(re.fullmatch(r"[a-z_]{1,60}", v) for v in labels):
                         detail = f"Failed check: {labels[0]}/{labels[1]}: {labels[2]}; "
                         detail += f"{int(job.get('attempts', 0))} attempt(s)."
+                        if type(job.get("http_status")) is int:
+                            detail += f" HTTP {job['http_status']}."
                         reference = job.get("diagnostic_id", "")
                         if re.fullmatch(r"\d{8}T\d{6}Z-[a-f0-9]{12}", reference):
                             detail += f" Diagnostic: {reference}."
