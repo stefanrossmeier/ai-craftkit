@@ -2,6 +2,10 @@ Security Policy
 
 Thank you for helping keep ai-craftkit safe.
 
+[Automated security inspection](docs/SECURITY_REVIEW.md) runs nightly on GitHub
+Actions for the repository-review runner's locked Python dependencies. Its
+advisory and artifact checks complement the source-review areas described below.
+
 This repository contains reusable skills, templates, and examples for AI-assisted software engineering workflows. The project does not contain a running service, but its skills may guide agents while they inspect repositories and generate documentation. Security issues in this project usually involve unsafe instructions, accidental secret exposure, or generated output that could mislead users.
 
 Reporting a Security Issue

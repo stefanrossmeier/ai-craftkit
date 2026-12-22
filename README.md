@@ -10,6 +10,10 @@ The [repository review runner](agents/repository-review/README.md) and
 [repo-review skill](skills/repo-review/SKILL.md) add scheduled source/CI reviews,
 private findings, and durable request accounting for Hermes and other agents.
 
+[Nightly security inspection](docs/SECURITY_REVIEW.md) checks the runner's locked
+Python dependencies against current advisories and verifies wheel integrity at
+04:05 Europe/Berlin. It runs on GitHub Actions without model calls.
+
 ## Core model
 
 The current toolkit separates several kinds of knowledge:
